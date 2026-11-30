@@ -514,19 +514,33 @@ namespace Novel.Tests
         [Test]
         public void アセット参照はGUID永続化を往復してアセット実体へ復元される()
         {
-            // 本テスト自身の MonoScript を検索で引く (パス直書きは UPM 取り込み時に Packages/ 配下となり解決できない)
-            var guid = UnityEditor.AssetDatabase.FindAssets("ProjectReferenceCaptureTests t:MonoScript")[0];
-            var asset = UnityEditor.AssetDatabase.LoadMainAssetAtPath(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
-            Assert.That(asset, Is.Not.Null);
+            // 往復の検証にはその場で作る一時アセットを使う。FindAssets の名前検索は
+            // 取り込み直後 (CI の新規チェックアウト等) は検索インデックスが未完成で
+            // パッケージ内アセットを返さないことがあり、テストが環境依存で落ちるため
+            var asset = UnityEngine.ScriptableObject.CreateInstance<GuidRoundTripProbeAsset>();
+            const string path = "Assets/__GuidRoundTripProbe.asset";
+            try
+            {
+                UnityEditor.AssetDatabase.CreateAsset(asset, path);
 
-            var captured = Snap(
-                new[] { new AudioKeyInfo("daily", AudioKeyKind.Bgm, null, asset) },
-                System.Array.Empty<StageLayoutInfo>(), System.Array.Empty<CharacterKeyInfo>(),
-                "GameAudioChannel", "GamePortraitChannel", "");
+                var captured = Snap(
+                    new[] { new AudioKeyInfo("daily", AudioKeyKind.Bgm, null, asset) },
+                    System.Array.Empty<StageLayoutInfo>(), System.Array.Empty<CharacterKeyInfo>(),
+                    "GameAudioChannel", "GamePortraitChannel", "");
 
-            var restored = ProjectReferenceCaptureStore.MergeForTest(null, captured);
+                var restored = ProjectReferenceCaptureStore.MergeForTest(null, captured);
 
-            Assert.That(restored.AudioKeys.Single().Asset, Is.SameAs(asset));
+                Assert.That(restored.AudioKeys.Single().Asset, Is.SameAs(asset));
+            }
+            finally
+            {
+                UnityEditor.AssetDatabase.DeleteAsset(path);
+            }
         }
+    }
+
+    // GUID 往復テスト専用の一時アセット型 (CreateAsset できるよう名前空間スコープに置く)
+    internal sealed class GuidRoundTripProbeAsset : UnityEngine.ScriptableObject
+    {
     }
 }

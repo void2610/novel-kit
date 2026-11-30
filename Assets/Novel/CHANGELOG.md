@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- `ProjectReferenceCaptureTests` の GUID 往復テストが、取り込み直後で検索インデックスが
+  未完成な環境 (CI の新規チェックアウト等) で落ちる問題。自己の MonoScript を FindAssets で
+  引く方法をやめ、その場で作る一時アセットで往復を検証するようにした
+
 ### Added
 - 原稿のインラインルビ `<ruby=よみ>親</ruby>` を say / 選択肢の表示テキストでも展開する
   (`RubyMarkup.ExpandInlineRuby`)。従来は絵本などトークン経路でしか展開されず、say では
