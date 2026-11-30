@@ -139,5 +139,69 @@ namespace Novel.Tests
             Assert.That(dictionary.ApplyTo("工房"), Is.EqualTo(RubyMarkup.BuildOverlay("工房", "こうぼう")),
                 "周回時は初出から再開する");
         }
+
+        [Test]
+        public void ExpandInlineRuby_インラインルビをoverlayへ展開する()
+        {
+            Assert.That(RubyMarkup.ExpandInlineRuby("私は<ruby=しかたてや>仕立て屋</ruby>のテイラーです。"),
+                Is.EqualTo("私は" + RubyMarkup.BuildOverlay("仕立て屋", "しかたてや") + "のテイラーです。"));
+        }
+
+        [Test]
+        public void ExpandInlineRuby_タグの無い文と閉じタグの無いタグは素通しする()
+        {
+            Assert.That(RubyMarkup.ExpandInlineRuby("タグの無い文です。"), Is.EqualTo("タグの無い文です。"));
+            Assert.That(RubyMarkup.ExpandInlineRuby("閉じない<ruby=よみ>親です"), Is.EqualTo("閉じない<ruby=よみ>親です"),
+                "閉じタグが無ければ原稿を壊さずそのまま返す");
+        }
+
+        [Test]
+        public void ExpandInlineRuby_noparseの中は解釈しない()
+        {
+            Assert.That(RubyMarkup.ExpandInlineRuby("<noparse><ruby=x>親</ruby></noparse>"),
+                Is.EqualTo("<noparse><ruby=x>親</ruby></noparse>"));
+        }
+
+        [Test]
+        public void RubyDictionary_辞書とインラインが同じ語でも二重に掛からない()
+        {
+            var dictionary = new RubyDictionary();
+            dictionary.Load("ruby '自動人形', 'オートマタ'\n");
+
+            Assert.That(dictionary.ApplyTo("<ruby=オートマタ>自動人形</ruby>は家族です。"),
+                Is.EqualTo(RubyMarkup.BuildOverlay("自動人形", "オートマタ") + "は家族です。"),
+                "インラインで展開した親は noparse で包まれるため、辞書は同じ語へ重ねない");
+        }
+
+        [Test]
+        public void RubyDictionary_インラインの親の中の辞書語はインラインが勝つ()
+        {
+            var dictionary = new RubyDictionary();
+            dictionary.Load("ruby '仕立て屋', 'たてや'\n");
+
+            Assert.That(dictionary.ApplyTo("<ruby=しかたてや>仕立て屋</ruby>です。"),
+                Is.EqualTo(RubyMarkup.BuildOverlay("仕立て屋", "しかたてや") + "です。"),
+                "原稿が明示したよみを辞書で上書きしない");
+        }
+
+        [Test]
+        public void RubyDictionary_インラインの外の辞書語は従来どおり付く()
+        {
+            var dictionary = new RubyDictionary();
+            dictionary.Load("ruby '工房', 'こうぼう'\n");
+
+            Assert.That(dictionary.ApplyTo("工房と<ruby=しかたてや>仕立て屋</ruby>"),
+                Is.EqualTo(RubyMarkup.BuildOverlay("工房", "こうぼう") + "と" + RubyMarkup.BuildOverlay("仕立て屋", "しかたてや")));
+        }
+
+        [Test]
+        public void ToRichText_noparseの中の辞書語には付けない()
+        {
+            var entries = new List<RubyEntry> { new RubyEntry("工房", "こうぼう") };
+
+            Assert.That(RubyMarkup.ToRichText("<noparse>工房</noparse>の工房", entries),
+                Is.EqualTo("<noparse>工房</noparse>の" + RubyMarkup.BuildOverlay("工房", "こうぼう")),
+                "字義どおり見せる区間に辞書を掛けない");
+        }
     }
 }
