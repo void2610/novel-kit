@@ -11,6 +11,9 @@ namespace Novel.Runtime
     // 親文字より先によみを描き、退避量だけ x を戻して親文字を描く（よみ・親とも文字なので Reveal の可視数に算入される）。
     public static class RubyMarkup
     {
+        private const string NoparseClose = "</noparse>";
+        private const string RubyClose = "</ruby>";
+
         private const float RubyScale = 0.5f;        // よみの相対サイズ（親文字に対する割合）
         private const string RubyPercent = "50";     // size=% 表記
         private const string RubyRaiseEm = "0.9";    // 持ち上げ量（em）
@@ -32,6 +35,80 @@ namespace Novel.Runtime
             var back = offset + rubyWidth;
 
             return $"<space={offset.ToString("0.###", ci)}em><voffset={RubyRaiseEm}em><size={RubyPercent}%><noparse>{reading}</noparse></size></voffset><space=-{back.ToString("0.###", ci)}em><noparse>{baseText}</noparse>";
+        }
+
+        /// <summary>
+        /// 原稿中のインラインルビ <c>&lt;ruby=よみ&gt;親&lt;/ruby&gt;</c> を <see cref="BuildOverlay"/> の重ね文字列へ展開する。
+        /// 辞書ルビ (<see cref="ToRichText(string, IReadOnlyList{RubyEntry}, Func{RubyEntry, bool})"/>) と組み合わせる前提で、
+        /// 展開した親とよみは noparse で包まれるため、後段の辞書マッチには掛からない (二重ルビにならない)。
+        /// 閉じタグの無い ruby タグと noparse 区間の中は解釈せず素通しする。
+        /// </summary>
+        public static string ExpandInlineRuby(string? text)
+        {
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            if (text!.IndexOf("<ruby", StringComparison.OrdinalIgnoreCase) < 0) return text;
+
+            var sb = new StringBuilder(text.Length + 32);
+            var i = 0;
+            while (i < text.Length)
+            {
+                if (text[i] != '<')
+                {
+                    sb.Append(text[i]);
+                    i++;
+                    continue;
+                }
+
+                var close = text.IndexOf('>', i);
+                if (close == -1)
+                {
+                    sb.Append(text, i, text.Length - i);
+                    break;
+                }
+
+                var inner = text.Substring(i + 1, close - i - 1);
+
+                // noparse 区間は中身ごと素通し (中の ruby タグも解釈しない)
+                if (inner.Trim().Equals("noparse", StringComparison.OrdinalIgnoreCase))
+                {
+                    var end = text.IndexOf(NoparseClose, close + 1, StringComparison.OrdinalIgnoreCase);
+                    var to = end < 0 ? text.Length : end + NoparseClose.Length;
+                    sb.Append(text, i, to - i);
+                    i = to;
+                    continue;
+                }
+
+                if (TryParseRubyOpen(inner, out var reading))
+                {
+                    var contentStart = close + 1;
+                    var closeIdx = text.IndexOf(RubyClose, contentStart, StringComparison.OrdinalIgnoreCase);
+                    if (closeIdx >= 0)
+                    {
+                        var parent = text.Substring(contentStart, closeIdx - contentStart);
+                        sb.Append(BuildOverlay(parent, reading));
+                        i = closeIdx + RubyClose.Length;
+                        continue;
+                    }
+                    // 閉じタグが無ければ解釈せず素通しに落とす
+                }
+
+                sb.Append(text, i, close - i + 1);
+                i = close + 1;
+            }
+            return sb.ToString();
+        }
+
+        // <ruby=よみ> の開きタグなら よみ を返す (NovelTagLexer の ruby 解釈と揃え、'=' の後ろを Trim する)
+        private static bool TryParseRubyOpen(string inner, out string reading)
+        {
+            reading = "";
+            var body = inner.Trim();
+            if (body.StartsWith("/", StringComparison.Ordinal)) return false;
+            var eq = body.IndexOf('=');
+            var name = (eq >= 0 ? body.Substring(0, eq) : body).Trim();
+            if (!name.Equals("ruby", StringComparison.OrdinalIgnoreCase)) return false;
+            reading = eq >= 0 ? body.Substring(eq + 1).Trim() : "";
+            return true;
         }
 
         /// <summary>
@@ -82,6 +159,17 @@ namespace Novel.Runtime
                     {
                         sb.Append(text, i, text.Length - i);
                         break;
+                    }
+                    // noparse 区間は中身ごと素通し (インラインルビ展開済みの親・よみや、原稿が字義どおり
+                    // 見せたい部分に辞書を掛けない。二重ルビ防止の要)
+                    var inner = text.Substring(i + 1, close - i - 1);
+                    if (inner.Trim().Equals("noparse", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var end = text.IndexOf(NoparseClose, close + 1, StringComparison.OrdinalIgnoreCase);
+                        var to = end < 0 ? text.Length : end + NoparseClose.Length;
+                        sb.Append(text, i, to - i);
+                        i = to;
+                        continue;
                     }
                     sb.Append(text, i, close - i + 1);
                     i = close + 1;

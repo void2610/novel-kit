@@ -24,8 +24,13 @@ namespace Novel.Runtime
         // 「初出のみ」の親文字列で既に一度ルビ表示したもの (周回開始時に ResetShown でクリア)
         private readonly HashSet<string> _shownFirstOnly = new();
 
-        /// <summary>本文にルビを付与した TMP リッチテキストを返す (辞書が空ならそのまま)。</summary>
-        public string ApplyTo(string text) => RubyMarkup.ToRichText(text, _entries, ShouldRender);
+        /// <summary>
+        /// 本文にルビを付与した TMP リッチテキストを返す。
+        /// 原稿のインラインルビ <c>&lt;ruby=よみ&gt;親&lt;/ruby&gt;</c> の展開もここで行う
+        /// (表示テキストを作る経路はこの 1 箇所に集約し、利用側に展開を持たせない)。
+        /// インライン側の親・よみは noparse で包まれるため、辞書とは二重に掛からない。
+        /// </summary>
+        public string ApplyTo(string text) => RubyMarkup.ToRichText(RubyMarkup.ExpandInlineRuby(text), _entries, ShouldRender);
 
         /// <summary>「初出のみ」表示の状態をリセットする (新規開始 / 周回の頭で呼ぶ)。</summary>
         public void ResetShown() => _shownFirstOnly.Clear();

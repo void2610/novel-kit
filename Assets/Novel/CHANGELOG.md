@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+### Fixed
+- `ProjectReferenceCaptureTests` の GUID 往復テストが、取り込み直後で検索インデックスが
+  未完成な環境 (CI の新規チェックアウト等) で落ちる問題。自己の MonoScript を FindAssets で
+  引く方法をやめ、その場で作る一時アセットで往復を検証するようにした
+
+### Added
+- 原稿のインラインルビ `<ruby=よみ>親</ruby>` を say / 選択肢の表示テキストでも展開する
+  (`RubyMarkup.ExpandInlineRuby`)。従来は絵本などトークン経路でしか展開されず、say では
+  タグが素通ししていた。辞書ルビとは `RubyDictionary.ApplyTo` で合成し、インライン側の
+  親・よみは noparse で包んで辞書と二重に掛からないようにした (辞書の無い構成でも展開する)
+
 ### Changed
 - コマンドタブの行を 2 カラム化 (左: キー名 (太字)、右: 説明 → コピーされる呼び出し形 → 引数)。
   説明・引数は折り返してウィンドウ幅で切れない。呼び出し形は monospace + 専用色のコード行として
@@ -182,6 +193,13 @@
   リセットされセマンティクスが壊れるため)。
 
 ### Fixed
+- **プロジェクトリファレンスのキャプチャが、非同期生成の View に依存するチャンネルを壊しうる**のを修正。
+  DI ビルド直後にチャンネルを解決していたため、View の生成前に解決すると、Singleton 登録が生成前の例外を
+  VContainer の Lazy に抱えたまま固定され、以後の再生でそのチャンネルが使えなくなっていた。また 1 種別の解決に
+  失敗すると全種別のキャプチャを捨てて警告していた。キャプチャは build callback で予約し、初回再生時
+  (runner の preamble ロード時) に種別ごとに独立して取る。取れなかった種別だけを警告し、他の種別はそのまま渡す。
+  リファレンスウィンドウの実行時キャプチャ部分 (音キー・構図・world_effect キー等) は一度再生するまで出ない
+  (以降は `Library/NovelKit` に残る)
 - **Ruby の backtrace が一度も surface されていなかったのを修正**。`NovelErrorReport` は
   `GetBacktraceString()` を例外型から探していたが、実際は `MRubyState` 側のメソッドで常に見つからず、
   作家には C# のスタックトレースだけが届いていた。`例外.ExceptionObject.Backtrace.ToString(state)` へ

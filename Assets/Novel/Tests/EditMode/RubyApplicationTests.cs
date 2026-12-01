@@ -72,6 +72,32 @@ namespace Novel.Tests
         }
 
         [Test]
+        public void インラインルビは辞書が無くても表示テキストで展開される()
+        {
+            var view = new RecordingView();
+            var handler = new NovelCommandHandler(view, new StubStateStore(), new IdentityTextResolver(), new StubCatalog());
+
+            handler.On(Say("私は<ruby=しかたてや>仕立て屋</ruby>です"), CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(view.Lines[0].Text, Is.EqualTo("私は" + RubyMarkup.BuildOverlay("仕立て屋", "しかたてや") + "です"),
+                "インラインルビの展開は辞書の有無に依らない runtime の責務");
+            Assert.That(view.Lines[0].PlainText, Is.EqualTo("私は仕立て屋です"));
+        }
+
+        [Test]
+        public void インラインルビは辞書と合成され二重にならない()
+        {
+            var view = new RecordingView();
+            var handler = new NovelCommandHandler(view, new StubStateStore(), new IdentityTextResolver(), new StubCatalog(),
+                ruby: MakeDictionary());
+
+            handler.On(Say("<ruby=にわ>庭</ruby>に出る"), CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(view.Lines[0].Text, Is.EqualTo(RubyMarkup.BuildOverlay("庭", "にわ") + "に出る"),
+                "同じ語に辞書 (庭→にわ) とインラインが重なっても overlay は 1 つだけ");
+        }
+
+        [Test]
         public void 平文にはルビが混入しない()
         {
             var view = new RecordingView();

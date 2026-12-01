@@ -100,7 +100,8 @@ namespace Novel.Runtime
 
             // 辞書ルビは表示専用: 既読 ID とバックログの確定後に付けることで、ふりがなが平文/既読 ID に混入しない。
             // 早送り中も適用する (初出ルビを消費させ、途中復帰後の初回プレイで既出の初出ルビが再表示されるのを防ぐ)
-            var display = _ruby != null ? _ruby.ApplyTo(resolved) : resolved;
+            // 辞書が無い構成でも原稿のインラインルビは展開する (ApplyTo は辞書とインラインの合成)
+            var display = _ruby != null ? _ruby.ApplyTo(resolved) : RubyMarkup.ExpandInlineRuby(resolved);
 
             // Text はタグ付き原文を渡し、View 側 typewriter が NovelTagLexer で逐次 Reveal する
             if (!fastForward) await _view.ShowMessageAsync(new NovelLine(cmd.SpeakerId, displayName, display, plain, alreadyRead), ct);
@@ -120,8 +121,8 @@ namespace Novel.Runtime
             for (int i = 0; i < options.Length; i++)
             {
                 resolved[i] = NovelTextVariables.Expand(_text.Resolve(options[i]), _variableLookup, _onMissingVariable);
-                // 選択肢も say と同じく表示専用の辞書ルビを付ける (適用位置の裁量を View に残さない)
-                if (_ruby != null) resolved[i] = _ruby.ApplyTo(resolved[i]);
+                // 選択肢も say と同じく表示専用のルビ (辞書 + インライン) を付ける (適用位置の裁量を View に残さない)
+                resolved[i] = _ruby != null ? _ruby.ApplyTo(resolved[i]) : RubyMarkup.ExpandInlineRuby(resolved[i]);
             }
 
             var selected = await _view.ShowChoicesAsync(resolved, ct);
