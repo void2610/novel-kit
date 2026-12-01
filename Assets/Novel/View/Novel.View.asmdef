@@ -6,7 +6,8 @@
         "Novel.Assets",
         "UniTask",
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "LitMotion"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
