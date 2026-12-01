@@ -39,9 +39,11 @@ namespace Novel.Runtime
         {
             // 旧 cast と新 cast を比較して 3 種類に振り分ける:
             //   - 退場: 旧 cast にのみあるキャラ → 旧 slot を Hide
-            //   - slot 変更: 両方にあるが index が違う → 旧 slot を Hide + SwitchLayout 後に新 slot で再 Show
+            //   - slot 変更: 両方にあるが index が違う → 旧 slot を Hide + SwitchLayout 後に新 slot で再 Show (MovesBetweenSlots の View へは消さずに動かす)
             //   - 位置維持: 両方にあって index 同じ → 何もしない (View が SwitchLayout 内で滑らかに扱う)
             var toReshow = new List<(string character, int newSlot)>();
+            var moves = new Dictionary<int, int>();
+            var moved = new List<(string character, int newSlot, ResolvedSprite portrait)>();
             foreach (var oldEntry in _cast)
             {
                 if (!cast.TryGetValue(oldEntry.Key, out var newSlot))
@@ -49,6 +51,11 @@ namespace Novel.Runtime
                     // 退場。 記録も落とさないと、 同じ slot に同じ立ち絵で戻ったとき重複判定に潰されて二度と出せない
                     await _channel.HideAsync(oldEntry.Value, ct);
                     _shown.Remove(oldEntry.Key);
+                }
+                else if (newSlot != oldEntry.Value && _channel.MovesBetweenSlots && _shown.TryGetValue(oldEntry.Key, out var shown))
+                {
+                    moves[oldEntry.Value] = newSlot;
+                    moved.Add((oldEntry.Key, newSlot, shown.Portrait));
                 }
                 else if (newSlot != oldEntry.Value)
                 {
@@ -63,7 +70,9 @@ namespace Novel.Runtime
             foreach (var entry in cast) _cast[entry.Key] = entry.Value;
             _layout = layout;
             _layoutInitialized = true;
-            await _channel.SwitchLayoutAsync(layout, ct);
+            if (moves.Count > 0) await _channel.SwitchLayoutAsync(layout, moves, ct);
+            else await _channel.SwitchLayoutAsync(layout, ct);
+            foreach (var (character, slot, portrait) in moved) _shown[character] = (slot, portrait);
 
             // SwitchLayout 後に新 slot で再 Show (slot 変更があった残留キャラのみ)。
             // キーは同じでも slot が変わるため、 重複表示の抑止対象にしてはいけない

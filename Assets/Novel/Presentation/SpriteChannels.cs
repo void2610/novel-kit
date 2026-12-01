@@ -25,6 +25,15 @@ namespace Novel.Assets
         void HideAllImmediate();
 
         /// <summary>
+        /// slot を移るキャラの立ち絵を、消して出し直さずに新しい slot へ動かせるか。
+        /// true の実装には、stage 切替での slot の移動を <see cref="SwitchLayoutAsync(PortraitLayout, IReadOnlyDictionary{int, int}, CancellationToken)"/> でまとめて渡す
+        /// </summary>
+        bool MovesBetweenSlots => false;
+
+        /// <summary>構図を切り替え、moves (旧 slot → 新 slot) の立ち絵を新しい slot へ動かす。<see cref="MovesBetweenSlots"/> が true の実装だけに呼ばれる</summary>
+        UniTask SwitchLayoutAsync(PortraitLayout layout, IReadOnlyDictionary<int, int> moves, CancellationToken ct) => SwitchLayoutAsync(layout, ct);
+
+        /// <summary>
         /// この実装が扱える構図の目録 (project-reference ADR)。エディタのプロジェクトリファレンスが
         /// 初回再生時のキャプチャが読む。既定は標準 5 構図 (single〜penta)。独自構図を持つ実装はオーバーライドして返す
         /// (キーの列挙のみで、副作用や重い処理を伴わないこと)。

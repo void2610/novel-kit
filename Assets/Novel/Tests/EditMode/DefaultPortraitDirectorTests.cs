@@ -35,6 +35,37 @@ namespace Novel.Tests
             public void HideAllImmediate() => Calls.Add("hideAll");
         }
 
+        // 立ち絵を slot 間で動かせる View のフェイク。移動は switch:<layout>:<旧>><新> で記録する
+        private sealed class MovingPortraitChannel : IPortraitChannel
+        {
+            public readonly List<string> Calls = new();
+            public bool MovesBetweenSlots => true;
+            public UniTask SwitchLayoutAsync(PortraitLayout layout, CancellationToken ct)
+            {
+                Calls.Add($"switch:{layout.Id}");
+                return UniTask.CompletedTask;
+            }
+            public UniTask SwitchLayoutAsync(PortraitLayout layout, IReadOnlyDictionary<int, int> moves, CancellationToken ct)
+            {
+                var pairs = new List<string>();
+                foreach (var move in moves) pairs.Add($"{move.Key}>{move.Value}");
+                pairs.Sort(System.StringComparer.Ordinal);
+                Calls.Add($"switch:{layout.Id}:{string.Join(",", pairs)}");
+                return UniTask.CompletedTask;
+            }
+            public UniTask ShowAsync(int slotIndex, ResolvedSprite portrait, CancellationToken ct)
+            {
+                Calls.Add($"show:{slotIndex}:{portrait.Key}");
+                return UniTask.CompletedTask;
+            }
+            public UniTask HideAsync(int slotIndex, CancellationToken ct)
+            {
+                Calls.Add($"hide:{slotIndex}");
+                return UniTask.CompletedTask;
+            }
+            public void HideAllImmediate() => Calls.Add("hideAll");
+        }
+
         private readonly List<UnityEngine.Object> _created = new();
 
         // EditMode では生成した Sprite/Texture が leaked objects として警告されるため明示的に破棄する
@@ -270,6 +301,26 @@ namespace Novel.Tests
             Assert.GreaterOrEqual(reshowIdx, 0, "新 slot での再 Show が発火していない");
             Assert.Less(hideIdx, switchIdx, "Hide は SwitchLayout より前");
             Assert.Less(switchIdx, reshowIdx, "再 Show は SwitchLayout より後");
+        });
+
+        // 立ち絵を動かせる View へは、slot を移る表示中のキャラを消さずに移動として渡し、移動先で表示中とみなす
+        [UnityTest]
+        public IEnumerator 動かせるViewへはslot変更を消さずに移動として渡す() => UniTask.ToCoroutine(async () =>
+        {
+            var view = new MovingPortraitChannel();
+            var director = new DefaultPortraitDirector(view);
+
+            await director.StageAsync(PortraitLayout.Pair, new[] { "taylor", "kii" }, CancellationToken.None);
+            await director.ShowAsync("taylor", NamedSprite("smile"), CancellationToken.None);
+            await director.ShowAsync("kii", NamedSprite("neutral"), CancellationToken.None);
+            view.Calls.Clear();
+
+            var newCast = new System.Collections.Generic.Dictionary<string, int> { ["taylor"] = 1, ["kii"] = 0 };
+            await director.StageAsync(PortraitLayout.Pair, newCast, CancellationToken.None);
+
+            Assert.That(view.Calls, Is.EqualTo(new[] { "switch:pair:0>1,1>0" }));
+            Assert.IsTrue(director.IsShowing("taylor", "smile"));
+            Assert.IsTrue(director.IsShowing("kii", "neutral"));
         });
 
         // Exit でキャラが cast から外れ、 該当 slot が Hide される
