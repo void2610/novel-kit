@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+### Added
+- `chara` に `speaker:` と `guest:` を追加。`chara :シアン？, speaker: :シアン` と宣言すると、`シアン？ "…"` は
+  シアンの台詞 (立ち絵・声もシアン) を表示名「シアン？」で出す。同じキャラの別名義の声 (翻訳機越し等) を
+  毎行 `display_as:` を書かずに書ける。`guest: true` は `say` の同名引数と同じくカタログ外の単発キャラの明示
+- `ScenarioTextScanner` が全角の「？」等の非 ASCII を含むキャラ名を 1 つの識別子として読む (mruby と同じ規則)。
+  `speaker:` / `guest: true` 付きの `chara` 宣言は名前が表示名になるため、宣言の名前も抽出する
+
 ### Fixed
 - `ProjectReferenceCaptureTests` の GUID 往復テストが、取り込み直後で検索インデックスが
   未完成な環境 (CI の新規チェックアウト等) で落ちる問題。自己の MonoScript を FindAssets で

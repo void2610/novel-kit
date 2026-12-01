@@ -28,11 +28,14 @@ end
 # 以降 alice "セリフ" が say "alice", "セリフ" の糖衣になり、alice "…", as: "？？？" で表示名も上書きできる。
 # プロジェクトごとのキャラ差はこの糖衣層で吸収する。MRubyCS は method_missing 未対応のため、
 # define_method で実メソッドを定義する（インタプリタ機能でネイティブコンパイラ不要・移植性を保てる）。
-def chara(id)
-  id = id.to_s
+# speaker: は立ち絵・声を speaker に借り名前を表示名にする（同じキャラの別名義の声）。guest: は say と同じ
+def chara(name, speaker: nil, guest: false)
+  name = name.to_s
+  id = (speaker || name).to_s
+  default_as = speaker.nil? ? nil : name
   Object.class_eval do
-    define_method(id) do |text, as: nil|
-      say id, text, display_as: as
+    define_method(name) do |text, as: nil|
+      say id, text, display_as: as || default_as, guest: guest
     end
   end
 end

@@ -56,6 +56,23 @@ namespace Novel.Tests
                 ScanTexts("say 'alice', 'こんにちは', guest: false"));
         }
 
+        // speaker: 付きの chara は名前が表示名になる。全角の「？」で終わる名前も 1 つのメソッド名として読む
+        [Test]
+        public void speaker指定のchara糖衣は宣言の名前と本文を抽出する()
+        {
+            CollectionAssert.AreEqual(new[] { "シアン？", "『こんにちは』" },
+                ScanTexts("chara :シアン\nchara :シアン？, speaker: :シアン\nシアン？ '『こんにちは』'"));
+        }
+
+        [Test]
+        public void guest指定のcharaは宣言の名前を抽出する()
+        {
+            CollectionAssert.AreEqual(new[] { "見物客", "なんだ？" },
+                ScanTexts("chara :見物客, guest: true\n見物客 'なんだ？'"));
+            // 指定の無い chara はカタログ id なので名前を抽出しない
+            CollectionAssert.AreEqual(new[] { "やあ" }, ScanTexts("chara :alice\nalice 'やあ'"));
+        }
+
         [Test]
         public void say単引数はナレーション形として本文を抽出する()
         {

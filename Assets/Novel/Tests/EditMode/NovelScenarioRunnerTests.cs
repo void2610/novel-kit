@@ -194,6 +194,21 @@ namespace Novel.Tests
             Assert.IsNull(view.Lines[1].DisplayName);              // narration はナレーション
         });
 
+        // speaker: 付きの chara 糖衣は別キャラの台詞を名前どおりの表示名で出し、as: はそれより優先する
+        [UnityTest]
+        public IEnumerator speaker指定のchara糖衣は話者を借りて名前を表示名にする() => UniTask.ToCoroutine(async () =>
+        {
+            var view = new FakeView();
+            var result = await NewRunner(view).PlayAsync("test_chara_alias", CancellationToken.None);
+
+            Assert.AreEqual(NovelResult.Completed, result);
+            Assert.AreEqual(4, view.Lines.Count);
+            Assert.AreEqual(("alice", "alice"), (view.Lines[0].SpeakerId, view.Lines[0].DisplayName));
+            Assert.AreEqual(("alice", "アリス？", "翻訳越し"), (view.Lines[1].SpeakerId, view.Lines[1].DisplayName, view.Lines[1].Text));
+            Assert.AreEqual(("alice", "？？？"), (view.Lines[2].SpeakerId, view.Lines[2].DisplayName));
+            Assert.AreEqual(("通行人", "通行人"), (view.Lines[3].SpeakerId, view.Lines[3].DisplayName));
+        });
+
         // choose の結果が共有テーブル経由で Ruby の state[:key] に読み戻り分岐が成立することを検証
         [UnityTest]
         public IEnumerator choose_の選択が_Ruby_側の分岐へ反映される() => UniTask.ToCoroutine(async () =>

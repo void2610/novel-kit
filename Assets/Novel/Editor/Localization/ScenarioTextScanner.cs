@@ -70,6 +70,11 @@ namespace Novel.Editor.Localization
             {
                 var method = ReadLeadingIdentifier(line, out var rest);
                 if (method == null) continue;
+                if (method == "chara")
+                {
+                    AddCharaDisplayName(result, rest, lineNumber);
+                    continue;
+                }
                 var isChara = charaLookup.Contains(method);
                 // cmd 直呼び (ライブラリ配管) と対象外メソッド (bg/se/flag 等) は触らない
                 if (!isChara && method is not ("say" or "narration" or "choose")) continue;
@@ -112,6 +117,18 @@ namespace Novel.Editor.Localization
             }
             return result;
         }
+
+        // speaker: / guest: true 付きの chara 宣言は名前がそのまま表示名として画面に出る
+        private static void AddCharaDisplayName(ScanResult result, string rest, int lineNumber)
+        {
+            var args = SplitArguments(rest, lineNumber, result.Issues);
+            if (!args.Exists(a => a.Kwarg == "speaker") && !HasTrueKwarg(args, "guest")) return;
+            var name = ReadFirstSymbolOrString(rest);
+            if (!string.IsNullOrEmpty(name)) result.Texts.Add(new ScannedText(name!, lineNumber));
+        }
+
+        // mruby は非 ASCII の文字をすべて識別子に含める (全角の「？」で終わるキャラ名もメソッド名になる)
+        private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_' || c > '\x7f';
 
         private static void Add(ScanResult result, Literal literal, int lineNumber)
         {
@@ -218,7 +235,7 @@ namespace Novel.Editor.Localization
             var i = 0;
             while (i < line.Length && char.IsWhiteSpace(line[i])) i++;
             var start = i;
-            while (i < line.Length && (char.IsLetterOrDigit(line[i]) || line[i] == '_')) i++;
+            while (i < line.Length && (IsIdentifierChar(line[i]))) i++;
             if (i == start) { rest = line; return null; }
             // 代入形 (n = choose(...)) は識別子 = の右辺を本体として読み直す
             var j = i;
@@ -238,7 +255,7 @@ namespace Novel.Editor.Localization
                 if (c == ':')
                 {
                     var start = ++i;
-                    while (i < rest.Length && (char.IsLetterOrDigit(rest[i]) || rest[i] == '_')) i++;
+                    while (i < rest.Length && (IsIdentifierChar(rest[i]))) i++;
                     return i > start ? rest.Substring(start, i - start) : null;
                 }
                 if (c == '\'' || c == '"')
@@ -342,7 +359,7 @@ namespace Novel.Editor.Localization
 
             string? kwarg = null;
             var identifierStart = i;
-            while (i < segment.Length && (char.IsLetterOrDigit(segment[i]) || segment[i] == '_')) i++;
+            while (i < segment.Length && (IsIdentifierChar(segment[i]))) i++;
             // 識別子の直後が ':' で、シンボル (`:sym`) でも `::` でもなければ kwarg
             if (i > identifierStart && i < segment.Length && segment[i] == ':' &&
                 (i + 1 >= segment.Length || segment[i + 1] != ':'))
