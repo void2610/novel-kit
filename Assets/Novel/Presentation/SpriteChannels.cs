@@ -30,7 +30,13 @@ namespace Novel.Assets
         /// </summary>
         bool MovesBetweenSlots => false;
 
-        /// <summary>構図を切り替え、moves (旧 slot → 新 slot) の立ち絵を新しい slot へ動かす。<see cref="MovesBetweenSlots"/> が true の実装だけに呼ばれる</summary>
+        /// <summary><see cref="SwitchLayoutAsync(PortraitLayout, IReadOnlyDictionary{int, int}, CancellationToken)"/> の moves で、その slot のキャラが退場することを表す移動先</summary>
+        const int EXIT_SLOT = -1;
+
+        /// <summary>
+        /// 構図を切り替え、moves (旧 slot → 新 slot) の立ち絵を新しい slot へ動かす。<see cref="MovesBetweenSlots"/> が true の実装だけに呼ばれる。
+        /// 移動先が <see cref="EXIT_SLOT"/> の slot は退場で、移動と同時に消す (Director はこの退場に HideAsync を呼ばない)
+        /// </summary>
         UniTask SwitchLayoutAsync(PortraitLayout layout, IReadOnlyDictionary<int, int> moves, CancellationToken ct) => SwitchLayoutAsync(layout, ct);
 
         /// <summary>

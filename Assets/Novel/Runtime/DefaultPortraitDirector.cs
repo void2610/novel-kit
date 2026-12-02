@@ -38,7 +38,7 @@ namespace Novel.Runtime
         public async UniTask StageAsync(PortraitLayout layout, IReadOnlyDictionary<string, int> cast, CancellationToken ct)
         {
             // 旧 cast と新 cast を比較して 3 種類に振り分ける:
-            //   - 退場: 旧 cast にのみあるキャラ → 旧 slot を Hide
+            //   - 退場: 旧 cast にのみあるキャラ → 旧 slot を Hide (MovesBetweenSlots の View へは移動と同時に消すよう SwitchLayout に渡す)
             //   - slot 変更: 両方にあるが index が違う → 旧 slot を Hide + SwitchLayout 後に新 slot で再 Show (MovesBetweenSlots の View へは消さずに動かす)
             //   - 位置維持: 両方にあって index 同じ → 何もしない (View が SwitchLayout 内で滑らかに扱う)
             var toReshow = new List<(string character, int newSlot)>();
@@ -48,8 +48,9 @@ namespace Novel.Runtime
             {
                 if (!cast.TryGetValue(oldEntry.Key, out var newSlot))
                 {
-                    // 退場。 記録も落とさないと、 同じ slot に同じ立ち絵で戻ったとき重複判定に潰されて二度と出せない
-                    await _channel.HideAsync(oldEntry.Value, ct);
+                    if (_channel.MovesBetweenSlots && _shown.ContainsKey(oldEntry.Key)) moves[oldEntry.Value] = IPortraitChannel.EXIT_SLOT;
+                    else await _channel.HideAsync(oldEntry.Value, ct);
+                    // 記録も落とさないと、 同じ slot に同じ立ち絵で戻ったとき重複判定に潰されて二度と出せない
                     _shown.Remove(oldEntry.Key);
                 }
                 else if (newSlot != oldEntry.Value && _channel.MovesBetweenSlots && _shown.TryGetValue(oldEntry.Key, out var shown))

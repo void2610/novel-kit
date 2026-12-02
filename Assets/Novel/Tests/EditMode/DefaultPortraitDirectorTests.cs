@@ -323,6 +323,25 @@ namespace Novel.Tests
             Assert.IsTrue(director.IsShowing("kii", "neutral"));
         });
 
+        // 立ち絵を動かせる View へは、退場も Hide を待たずに移動と同じ SwitchLayout で渡し、残るキャラと同時に消させる
+        [UnityTest]
+        public IEnumerator 動かせるViewへは退場を移動と同じ切替で渡す() => UniTask.ToCoroutine(async () =>
+        {
+            var view = new MovingPortraitChannel();
+            var director = new DefaultPortraitDirector(view);
+
+            await director.StageAsync(PortraitLayout.Pair, new[] { "taylor", "kii" }, CancellationToken.None);
+            await director.ShowAsync("taylor", NamedSprite("smile"), CancellationToken.None);
+            await director.ShowAsync("kii", NamedSprite("neutral"), CancellationToken.None);
+            view.Calls.Clear();
+
+            await director.StageAsync(PortraitLayout.Single, new[] { "taylor" }, CancellationToken.None);
+
+            Assert.That(view.Calls, Is.EqualTo(new[] { "switch:single:1>-1" }));
+            Assert.IsFalse(director.HasPortrait("kii"));
+            Assert.IsTrue(director.IsShowing("taylor", "smile"));
+        });
+
         // Exit でキャラが cast から外れ、 該当 slot が Hide される
         [UnityTest]
         public IEnumerator Exit指定キャラがHideされcastから外れる() => UniTask.ToCoroutine(async () =>
