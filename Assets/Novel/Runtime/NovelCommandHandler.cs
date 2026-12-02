@@ -207,7 +207,7 @@ namespace Novel.Runtime
         public async UniTask On(SeCommand cmd, CancellationToken ct)
         {
             if (_progress.IsFastForwarding) return; // 早送り中の効果音は復帰後に意味を持たないため鳴らさない
-            if (_audio != null) await _audio.PlaySeAsync(cmd.SeKey, ct);
+            if (_audio != null) await _audio.PlaySeAsync(cmd.SeKey, cmd.Wait, ct);
         }
 
         public async UniTask On(SeLoopCommand cmd, CancellationToken ct)

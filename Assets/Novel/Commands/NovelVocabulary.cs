@@ -87,6 +87,9 @@ namespace Novel.Commands
     public readonly partial record struct SeCommand : ICommand
     {
         public string SeKey { get; init; }
+
+        // 鳴り終わるまで次へ進まない (音を聞かせてから台詞へ移る場面用)
+        public bool Wait { get; init; }
     }
 
     // 効果音の繰り返し再生（interval 秒間隔で count 回。blocking 性は sink の実装が決める）

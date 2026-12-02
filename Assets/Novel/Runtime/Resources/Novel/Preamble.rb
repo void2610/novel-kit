@@ -100,8 +100,8 @@ def hide_image
   cmd :hide_center_image
 end
 
-def se(se_key)
-  cmd :se, se_key: se_key.to_s
+def se(se_key, wait: false)
+  cmd :se, se_key: se_key.to_s, wait: wait
 end
 
 def se_loop(se_key, interval = 0.5, count = 3)

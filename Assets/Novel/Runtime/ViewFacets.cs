@@ -10,6 +10,9 @@ namespace Novel.Runtime
     public interface IAudioChannel
     {
         UniTask PlaySeAsync(string seKey, CancellationToken ct);
+
+        /// <summary>waitUntilEnd が true なら鳴り終わるまで待つ。待てない実装は既定で鳴らすだけにする</summary>
+        UniTask PlaySeAsync(string seKey, bool waitUntilEnd, CancellationToken ct) => PlaySeAsync(seKey, ct);
         UniTask PlaySeLoopAsync(string seKey, float interval, int count, CancellationToken ct);
         void PlayBgm(string bgmKey);
         void StopBgm();
