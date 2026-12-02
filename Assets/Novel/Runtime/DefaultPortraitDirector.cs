@@ -43,13 +43,15 @@ namespace Novel.Runtime
             //   - 位置維持: 両方にあって index 同じ → 何もしない (View が SwitchLayout 内で滑らかに扱う)
             var toReshow = new List<(string character, int newSlot)>();
             var moves = new Dictionary<int, int>();
+            // 退場は 1 人ずつ待たず、全員の Hide を同時に走らせる
+            var hides = new List<UniTask>();
             var moved = new List<(string character, int newSlot, ResolvedSprite portrait)>();
             foreach (var oldEntry in _cast)
             {
                 if (!cast.TryGetValue(oldEntry.Key, out var newSlot))
                 {
                     if (_channel.MovesBetweenSlots && _shown.ContainsKey(oldEntry.Key)) moves[oldEntry.Value] = IPortraitChannel.EXIT_SLOT;
-                    else await _channel.HideAsync(oldEntry.Value, ct);
+                    else hides.Add(_channel.HideAsync(oldEntry.Value, ct));
                     // 記録も落とさないと、 同じ slot に同じ立ち絵で戻ったとき重複判定に潰されて二度と出せない
                     _shown.Remove(oldEntry.Key);
                 }
@@ -61,11 +63,13 @@ namespace Novel.Runtime
                 else if (newSlot != oldEntry.Value)
                 {
                     // slot 変更: 旧 slot を Hide してから後で新 slot で再 Show
-                    await _channel.HideAsync(oldEntry.Value, ct);
+                    hides.Add(_channel.HideAsync(oldEntry.Value, ct));
                     if (_shown.ContainsKey(oldEntry.Key))
                         toReshow.Add((oldEntry.Key, newSlot));
                 }
             }
+
+            await UniTask.WhenAll(hides);
 
             _cast.Clear();
             foreach (var entry in cast) _cast[entry.Key] = entry.Value;
@@ -77,13 +81,15 @@ namespace Novel.Runtime
 
             // SwitchLayout 後に新 slot で再 Show (slot 変更があった残留キャラのみ)。
             // キーは同じでも slot が変わるため、 重複表示の抑止対象にしてはいけない
+            var reshows = new List<UniTask>();
             foreach (var (character, slot) in toReshow)
             {
                 if (!_shown.TryGetValue(character, out var last)) continue;
                 EvictSlotOwner(slot, character);
                 _shown[character] = (slot, last.Portrait);
-                await _channel.ShowAsync(slot, last.Portrait, ct);
+                reshows.Add(_channel.ShowAsync(slot, last.Portrait, ct));
             }
+            await UniTask.WhenAll(reshows);
         }
 
         public bool IsStaged(string character) => _cast.ContainsKey(character);
@@ -128,9 +134,12 @@ namespace Novel.Runtime
 
         public async UniTask ClearStageAsync(CancellationToken ct)
         {
-            foreach (var entry in _cast) await _channel.HideAsync(entry.Value, ct);
+            // 全員を同時に消す (1 人ずつ待つと、残った人が後から遅れて消える)
+            var hides = new List<UniTask>(_cast.Count);
+            foreach (var entry in _cast) hides.Add(_channel.HideAsync(entry.Value, ct));
             _cast.Clear();
             _shown.Clear();
+            await UniTask.WhenAll(hides);
             // layout はリセットせず、 次の Stage 呼び出しまで現状維持 (画面が突然真っさらにならないように)
         }
 

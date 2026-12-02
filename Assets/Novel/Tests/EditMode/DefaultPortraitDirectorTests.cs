@@ -66,6 +66,29 @@ namespace Novel.Tests
             public void HideAllImmediate() => Calls.Add("hideAll");
         }
 
+        // Hide を外から終わらせるまで待たせるフェイク。どの Hide が同時に走り出したかを確かめる
+        private sealed class GatedHidePortraitChannel : IPortraitChannel
+        {
+            public readonly List<string> Calls = new();
+            public readonly UniTaskCompletionSource Gate = new();
+            public UniTask SwitchLayoutAsync(PortraitLayout layout, CancellationToken ct)
+            {
+                Calls.Add($"switch:{layout.Id}");
+                return UniTask.CompletedTask;
+            }
+            public UniTask ShowAsync(int slotIndex, ResolvedSprite portrait, CancellationToken ct)
+            {
+                Calls.Add($"show:{slotIndex}:{portrait.Key}");
+                return UniTask.CompletedTask;
+            }
+            public UniTask HideAsync(int slotIndex, CancellationToken ct)
+            {
+                Calls.Add($"hide:{slotIndex}");
+                return Gate.Task;
+            }
+            public void HideAllImmediate() => Calls.Add("hideAll");
+        }
+
         private readonly List<UnityEngine.Object> _created = new();
 
         // EditMode では生成した Sprite/Texture が leaked objects として警告されるため明示的に破棄する
@@ -373,6 +396,40 @@ namespace Novel.Tests
             Assert.AreEqual(0, director.CurrentCast.Count);
             // layout は維持される (突然真っさらにならないように)
             Assert.AreEqual("pair", director.CurrentLayout.Id);
+        });
+        // clear_stage は全員の Hide を同時に走らせ、1 人目の退場を待ってから 2 人目を消さない
+        [UnityTest]
+        public IEnumerator ClearStageは全員のHideを同時に始める() => UniTask.ToCoroutine(async () =>
+        {
+            var view = new GatedHidePortraitChannel();
+            var director = new DefaultPortraitDirector(view);
+            await director.StageAsync(PortraitLayout.Pair, new[] { "taylor", "kii" }, CancellationToken.None);
+
+            var clearing = director.ClearStageAsync(CancellationToken.None);
+
+            CollectionAssert.IsSubsetOf(new[] { "hide:0", "hide:1" }, view.Calls, "1 人目の Hide が終わる前に 2 人目の Hide も始まる");
+            Assert.That(clearing.Status, Is.EqualTo(UniTaskStatus.Pending), "全員の Hide が終わるまでは完了しない");
+            view.Gate.TrySetResult();
+            await clearing;
+        });
+
+        // 移動を扱えない View でも、stage 切替の退場は全員同時に始め、全員消えてから構図を切り替える
+        [UnityTest]
+        public IEnumerator Stage切替の退場は全員同時に始まる() => UniTask.ToCoroutine(async () =>
+        {
+            var view = new GatedHidePortraitChannel();
+            var director = new DefaultPortraitDirector(view);
+            await director.StageAsync(PortraitLayout.Pair, new[] { "taylor", "kii" }, CancellationToken.None);
+            await director.ShowAsync("taylor", NamedSprite("smile"), CancellationToken.None);
+            await director.ShowAsync("kii", NamedSprite("neutral"), CancellationToken.None);
+            view.Calls.Clear();
+
+            var staging = director.StageAsync(PortraitLayout.Single, new[] { "protagonist" }, CancellationToken.None);
+
+            CollectionAssert.AreEquivalent(new[] { "hide:0", "hide:1" }, view.Calls, "退場は同時に始まり、構図の切替はまだ");
+            view.Gate.TrySetResult();
+            await staging;
+            Assert.That(view.Calls[^1], Is.EqualTo("switch:single"));
         });
     }
 }
