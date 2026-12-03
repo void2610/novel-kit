@@ -5,7 +5,28 @@ using Cysharp.Threading.Tasks;
 
 namespace Novel.Runtime
 {
-    // se/bgm。音量/フェード/ループ/pitch/停止の引数詳細は実装時に確定する
+    /// <summary>
+    /// se の再生指定 (audio-scope で「実装時に詰める」とした引数の確定形)。
+    /// Seconds はフェードアウトを除いて鳴らす長さで、再生はその長さまでは完了しない。
+    /// FadeOut はその後に続くフェードアウトの長さで、WaitUntilEnd が true ならフェードアウトの終わりまで、
+    /// false ならフェードアウトは再生側で掛かり続け、再生は Seconds の時点で完了する。
+    /// </summary>
+    public readonly record struct SePlayOptions
+    {
+        public string SeKey { get; init; }
+        public bool WaitUntilEnd { get; init; }
+
+        /// <summary>音量倍率 (実装側の登録音量への倍率)。1 が既定</summary>
+        public float Volume { get; init; }
+
+        /// <summary>フェードアウトを除いて鳴らす長さ (秒)。0 はクリップ全長</summary>
+        public float Seconds { get; init; }
+
+        /// <summary>フェードアウトの長さ (秒)。0 はフェードアウトなし</summary>
+        public float FadeOut { get; init; }
+    }
+
+    // se/bgm
     // (スプライトを扱う立ち絵/背景/中央画像のファセットは Novel.Assets 側にある)
     public interface IAudioChannel
     {
@@ -13,6 +34,15 @@ namespace Novel.Runtime
 
         /// <summary>waitUntilEnd が true なら鳴り終わるまで待つ。待てない実装は既定で鳴らすだけにする</summary>
         UniTask PlaySeAsync(string seKey, bool waitUntilEnd, CancellationToken ct) => PlaySeAsync(seKey, ct);
+
+        /// <summary>
+        /// 音量・長さ・フェードアウト付きで鳴らす。対応しない実装は既定で通常の再生 (キーと待つ指定だけ) に落とすため、
+        /// 既存の実装はこの口を実装しなくても従来どおり動く
+        /// </summary>
+        UniTask PlaySeAsync(SePlayOptions options, CancellationToken ct) => PlaySeAsync(options.SeKey, options.WaitUntilEnd, ct);
+
+        /// <summary>SE のクリップ長 (秒)。長さを返せない実装は既定の 0 (不明) でよい。auto で鳴らし終えるまで待つ挙動に使う</summary>
+        float GetSeLength(string seKey) => 0f;
         UniTask PlaySeLoopAsync(string seKey, float interval, int count, CancellationToken ct);
         void PlayBgm(string bgmKey);
         void StopBgm();

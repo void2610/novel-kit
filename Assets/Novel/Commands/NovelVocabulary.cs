@@ -90,6 +90,15 @@ namespace Novel.Commands
 
         // 鳴り終わるまで次へ進まない (音を聞かせてから台詞へ移る場面用)
         public bool Wait { get; init; }
+
+        // 音量倍率 (実装側の登録音量への倍率)。0 以下は既定の 1 倍として扱う
+        public float Volume { get; init; }
+
+        // フェードアウトを除いて鳴らす長さ (秒)。0 はクリップ全長。この長さまでは次へ進まない
+        public float Seconds { get; init; }
+
+        // Seconds の後に続くフェードアウトの長さ (秒)。0 はフェードアウトなし (Seconds が全長より短ければその場で止める)
+        public float FadeOut { get; init; }
     }
 
     // 効果音の繰り返し再生（interval 秒間隔で count 回。blocking 性は sink の実装が決める）

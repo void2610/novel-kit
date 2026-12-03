@@ -207,7 +207,18 @@ namespace Novel.Runtime
         public async UniTask On(SeCommand cmd, CancellationToken ct)
         {
             if (_progress.IsFastForwarding) return; // 早送り中の効果音は復帰後に意味を持たないため鳴らさない
-            if (_audio != null) await _audio.PlaySeAsync(cmd.SeKey, cmd.Wait, ct);
+            if (_audio != null)
+            {
+                await _audio.PlaySeAsync(new SePlayOptions
+                {
+                    SeKey = cmd.SeKey,
+                    WaitUntilEnd = cmd.Wait,
+                    // 音量倍率の未指定 (0 以下) は既定の 1 倍として渡す
+                    Volume = cmd.Volume > 0f ? cmd.Volume : 1f,
+                    Seconds = cmd.Seconds,
+                    FadeOut = cmd.FadeOut,
+                }, ct);
+            }
         }
 
         public async UniTask On(SeLoopCommand cmd, CancellationToken ct)

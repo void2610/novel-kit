@@ -51,6 +51,12 @@ def alice(text, voice: nil) ; voice(voice) if voice ; say(:alice, text) ; end
 
 - `SayCommand` は最小（`SpeakerId` / `DisplayAs?` / `Text`）。voice フィールドなし。
 - `se` / `bgm` コマンドの引数（音量 / フェード / ループ / pitch / 停止）詳細は実装時に詰める。
+- `se` の引数は次の形で確定した（2026-12-03 実装）: `se(se_key, wait: false, volume: 1.0, seconds: 0.0, fade_out: 0.0)`。
+  `volume` は実装側の登録音量への倍率、`seconds` はフェードアウトを除いて鳴らす長さ（0 は全長。その長さまでは次へ進まない）、
+  `fade_out` はその後に続くフェードアウトの長さ、`wait` は鳴り終わり（フェードアウトを含む）まで待つ指定。
+  受け口は `IAudioChannel.PlaySeAsync(SePlayOptions, ct)` で、既定実装は従来の `PlaySeAsync(seKey, waitUntilEnd, ct)` へ落とすため、
+  未対応の実装は従来どおり動く。あわせて `IAudioChannel.GetSeLength(seKey)`（返せない実装は既定 0）を足した。
+  ループは `se_loop` が既にあるため `se` には足さない。pitch は今回の確定には含めない（実装側のランダムピッチ等の既存運用に委ねる）。
 - voice の variant 選択（anti-repeat の乱数）は提示層であって物語状態ではないため、将来追加しても
   [決定性コントラクト](/design/decisions/determinism-contract.md) / replay の記録対象外（SE/BGM も同様）。
 
