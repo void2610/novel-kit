@@ -6,6 +6,12 @@
 ## [Unreleased]
 
 ### Added
+- `se` に音量・長さ・フェードアウトの指定を追加 (audio-scope の「実装時に詰める」の確定形)。
+  `se "cook", seconds: 4.0, fade_out: 1.0` のように書き、`volume:` は登録音量への倍率、`seconds:` は
+  フェードアウトを除いて鳴らす長さ、`fade_out:` はその後に続くフェードアウトの長さ (`seconds:` が無い場合は、
+  フェードは音の終わりに合わせて掛かる)。これらを指定した `se` は待たずに次へ進む (待ちは `wait` 秒数で書く)。
+  受け口は `IAudioChannel.PlaySeAsync(SePlayOptions, ct)` で、既定実装は従来の `PlaySeAsync(seKey, ct)` へ
+  落とすため、未対応の実装は従来どおり動く。指定の無い `se "x"` は従来の口で鳴る
 - `chara` に `speaker:` と `guest:` を追加。`chara :シアン？, speaker: :シアン` と宣言すると、`シアン？ "…"` は
   シアンの台詞 (立ち絵・声もシアン) を表示名「シアン？」で出す。同じキャラの別名義の声 (翻訳機越し等) を
   毎行 `display_as:` を書かずに書ける。`guest: true` は `say` の同名引数と同じくカタログ外の単発キャラの明示

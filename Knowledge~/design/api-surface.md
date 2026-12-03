@@ -99,7 +99,7 @@ public interface INovelView {
 // 実装で確定: 引数は論理キーではなく解決済み Sprite? (キー解決は runtime が ISpriteLoader で行う)。名前空間は Novel.Assets
 public interface IPortraitView   { /* 単一スロット 1 枚差し替え。多層合成/複数配置は v1 無し */ }  // character-model
 public interface IBackgroundView { /* 背景差し替え */ }
-public interface IAudioChannel   { /* se / bgm。引数詳細は実装時確定 */ }                          // audio-scope
+public interface IAudioChannel   { /* se / bgm。se の引数は PlaySeAsync(SePlayOptions) で確定 (2026-12-03) */ } // audio-scope
 ```
 
 - `NovelLine` は既読/タグ/状態反映済みの提示単位（Runtime が `SayCommand` から構築）。

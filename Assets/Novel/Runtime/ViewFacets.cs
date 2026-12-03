@@ -5,7 +5,41 @@ using Cysharp.Threading.Tasks;
 
 namespace Novel.Runtime
 {
-    // se/bgm。音量/フェード/ループ/pitch/停止の引数詳細は実装時に確定する
+    /// <summary>
+    /// se の再生指定 (audio-scope で「実装時に詰める」とした引数の確定形)。
+    /// 再生は鳴らし始めたら待たずに完了し、長さで切る・フェードアウトは再生側が後ろで掛ける (待ちはシナリオ側の wait で書く)。
+    /// FadeOut だけの指定ではフェードはクリップの終わりに合わせて掛かり、Seconds があればその長さ + FadeOut で止まる。
+    /// </summary>
+    public readonly struct SePlayOptions : System.IEquatable<SePlayOptions>
+    {
+        public string SeKey { get; }
+
+        /// <summary>音量倍率 (実装側の登録音量への倍率)。1 が既定</summary>
+        public float Volume { get; }
+
+        /// <summary>フェードアウトを除いて鳴らす長さ (秒)。0 はクリップ全長</summary>
+        public float Seconds { get; }
+
+        /// <summary>フェードアウトの長さ (秒)。0 はフェードアウトなし</summary>
+        public float FadeOut { get; }
+
+        public SePlayOptions(string seKey, float volume = 1f, float seconds = 0f, float fadeOut = 0f)
+        {
+            SeKey = seKey;
+            Volume = volume;
+            Seconds = seconds;
+            FadeOut = fadeOut;
+        }
+
+        public bool Equals(SePlayOptions other) =>
+            SeKey == other.SeKey && Volume == other.Volume && Seconds == other.Seconds && FadeOut == other.FadeOut;
+
+        public override bool Equals(object? obj) => obj is SePlayOptions other && Equals(other);
+
+        public override int GetHashCode() => System.HashCode.Combine(SeKey, Volume, Seconds, FadeOut);
+    }
+
+    // se/bgm
     // (スプライトを扱う立ち絵/背景/中央画像のファセットは Novel.Assets 側にある)
     public interface IAudioChannel
     {
@@ -13,6 +47,12 @@ namespace Novel.Runtime
 
         /// <summary>waitUntilEnd が true なら鳴り終わるまで待つ。待てない実装は既定で鳴らすだけにする</summary>
         UniTask PlaySeAsync(string seKey, bool waitUntilEnd, CancellationToken ct) => PlaySeAsync(seKey, ct);
+
+        /// <summary>
+        /// 音量・長さ・フェードアウト付きで鳴らす。対応しない実装は既定で通常の再生 (キーだけ) に落とすため、
+        /// 既存の実装はこの口を実装しなくても従来どおり動く
+        /// </summary>
+        UniTask PlaySeAsync(SePlayOptions options, CancellationToken ct) => PlaySeAsync(options.SeKey, ct);
         UniTask PlaySeLoopAsync(string seKey, float interval, int count, CancellationToken ct);
         void PlayBgm(string bgmKey);
         void StopBgm();
