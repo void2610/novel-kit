@@ -126,7 +126,7 @@ namespace Novel.Tests
 
             Assert.That(audio.Played, Is.EqualTo(new[]
             {
-                new SePlayOptions { SeKey = "cook", WaitUntilEnd = true, Volume = 2f, Seconds = 4f, FadeOut = 1f },
+                new SePlayOptions("cook", waitUntilEnd: true, volume: 2f, seconds: 4f, fadeOut: 1f),
             }));
             Assert.That(audio.GetSeLength("cook"), Is.EqualTo(2.5f));
         }
@@ -141,7 +141,7 @@ namespace Novel.Tests
             // 音量倍率の未指定は既定の 1 倍に直して渡す。それ以外は 0 / false のまま
             Assert.That(audio.Played, Is.EqualTo(new[]
             {
-                new SePlayOptions { SeKey = "bell", WaitUntilEnd = false, Volume = 1f, Seconds = 0f, FadeOut = 0f },
+                new SePlayOptions("bell", waitUntilEnd: false, volume: 1f, seconds: 0f, fadeOut: 0f),
             }));
         }
 

@@ -11,19 +11,35 @@ namespace Novel.Runtime
     /// FadeOut はその後に続くフェードアウトの長さで、WaitUntilEnd が true ならフェードアウトの終わりまで、
     /// false ならフェードアウトは再生側で掛かり続け、再生は Seconds の時点で完了する。
     /// </summary>
-    public readonly record struct SePlayOptions
+    public readonly struct SePlayOptions : System.IEquatable<SePlayOptions>
     {
-        public string SeKey { get; init; }
-        public bool WaitUntilEnd { get; init; }
+        public string SeKey { get; }
+        public bool WaitUntilEnd { get; }
 
         /// <summary>音量倍率 (実装側の登録音量への倍率)。1 が既定</summary>
-        public float Volume { get; init; }
+        public float Volume { get; }
 
         /// <summary>フェードアウトを除いて鳴らす長さ (秒)。0 はクリップ全長</summary>
-        public float Seconds { get; init; }
+        public float Seconds { get; }
 
         /// <summary>フェードアウトの長さ (秒)。0 はフェードアウトなし</summary>
-        public float FadeOut { get; init; }
+        public float FadeOut { get; }
+
+        public SePlayOptions(string seKey, bool waitUntilEnd = false, float volume = 1f, float seconds = 0f, float fadeOut = 0f)
+        {
+            SeKey = seKey;
+            WaitUntilEnd = waitUntilEnd;
+            Volume = volume;
+            Seconds = seconds;
+            FadeOut = fadeOut;
+        }
+
+        public bool Equals(SePlayOptions other) =>
+            SeKey == other.SeKey && WaitUntilEnd == other.WaitUntilEnd && Volume == other.Volume && Seconds == other.Seconds && FadeOut == other.FadeOut;
+
+        public override bool Equals(object? obj) => obj is SePlayOptions other && Equals(other);
+
+        public override int GetHashCode() => System.HashCode.Combine(SeKey, WaitUntilEnd, Volume, Seconds, FadeOut);
     }
 
     // se/bgm

@@ -209,15 +209,8 @@ namespace Novel.Runtime
             if (_progress.IsFastForwarding) return; // 早送り中の効果音は復帰後に意味を持たないため鳴らさない
             if (_audio != null)
             {
-                await _audio.PlaySeAsync(new SePlayOptions
-                {
-                    SeKey = cmd.SeKey,
-                    WaitUntilEnd = cmd.Wait,
-                    // 音量倍率の未指定 (0 以下) は既定の 1 倍として渡す
-                    Volume = cmd.Volume > 0f ? cmd.Volume : 1f,
-                    Seconds = cmd.Seconds,
-                    FadeOut = cmd.FadeOut,
-                }, ct);
+                // 音量倍率の未指定 (0 以下) は既定の 1 倍として渡す
+                await _audio.PlaySeAsync(new SePlayOptions(cmd.SeKey, cmd.Wait, cmd.Volume > 0f ? cmd.Volume : 1f, cmd.Seconds, cmd.FadeOut), ct);
             }
         }
 
