@@ -8,7 +8,8 @@
 ### Added
 - `se` に音量・長さ・フェードアウトの指定を追加 (audio-scope の「実装時に詰める」の確定形)。
   `se "cook", seconds: 4.0, fade_out: 1.0` のように書き、`volume:` は登録音量への倍率、`seconds:` は
-  フェードアウトを除いて鳴らす長さ (その長さまでは次へ進まない)、`fade_out:` はその後に続くフェードアウトの長さ。
+  フェードアウトを除いて鳴らす長さ (指定した場合はその長さまでは次へ進まない)、`fade_out:` はその後に続く
+  フェードアウトの長さ (`seconds:` も `wait:` も無い場合は、フェードは音の終わりに合わせて後ろで掛かる)。
   受け口は `IAudioChannel.PlaySeAsync(SePlayOptions, ct)` で、既定実装は従来の
   `PlaySeAsync(seKey, waitUntilEnd, ct)` へ落とすため、未対応の実装・既存の `se "x"` は従来どおり動く。
   あわせて `IAudioChannel.GetSeLength(seKey)` (返せない実装は既定 0) を追加

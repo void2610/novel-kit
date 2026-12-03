@@ -7,9 +7,10 @@ namespace Novel.Runtime
 {
     /// <summary>
     /// se の再生指定 (audio-scope で「実装時に詰める」とした引数の確定形)。
-    /// Seconds はフェードアウトを除いて鳴らす長さで、再生はその長さまでは完了しない。
-    /// FadeOut はその後に続くフェードアウトの長さで、WaitUntilEnd が true ならフェードアウトの終わりまで、
-    /// false ならフェードアウトは再生側で掛かり続け、再生は Seconds の時点で完了する。
+    /// Seconds はフェードアウトを除いて鳴らす長さで、指定した場合は再生はその長さまでは完了しない。
+    /// FadeOut はその後に続くフェードアウトの長さで、WaitUntilEnd が true ならフェードアウトの終わりまで待つ。
+    /// Seconds も WaitUntilEnd も無い FadeOut だけの指定では再生は即完了し、フェードアウトは
+    /// クリップの終わりに合わせて再生側で掛かり続ける (待ちはシナリオ側の wait で書く)。
     /// </summary>
     public readonly struct SePlayOptions : System.IEquatable<SePlayOptions>
     {
