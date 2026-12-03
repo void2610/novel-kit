@@ -6,6 +6,8 @@
 ## [Unreleased]
 
 ### Added
+- `se` に `fade_in:` (鳴らし始めのフェードインの長さ。`seconds:` の頭に含む) を追加。
+  `se "park", volume: 0.25, seconds: 4.0, fade_in: 1.0, fade_out: 1.0` のように書く。`SePlayOptions.FadeIn` で受け取る
 - `se` に音量・長さ・フェードアウトの指定を追加 (audio-scope の「実装時に詰める」の確定形)。
   `se "cook", seconds: 4.0, fade_out: 1.0` のように書き、`volume:` は登録音量への倍率、`seconds:` は
   フェードアウトを除いて鳴らす長さ、`fade_out:` はその後に続くフェードアウトの長さ (`seconds:` が無い場合は、

@@ -9,6 +9,7 @@ namespace Novel.Runtime
     /// se の再生指定 (audio-scope で「実装時に詰める」とした引数の確定形)。
     /// 再生は鳴らし始めたら待たずに完了し、長さで切る・フェードアウトは再生側が後ろで掛ける (待ちはシナリオ側の wait で書く)。
     /// FadeOut だけの指定ではフェードはクリップの終わりに合わせて掛かり、Seconds があればその長さ + FadeOut で止まる。
+    /// FadeIn は鳴らし始めに掛かり、Seconds の頭に含む。
     /// </summary>
     public readonly struct SePlayOptions : System.IEquatable<SePlayOptions>
     {
@@ -23,20 +24,24 @@ namespace Novel.Runtime
         /// <summary>フェードアウトの長さ (秒)。0 はフェードアウトなし</summary>
         public float FadeOut { get; }
 
-        public SePlayOptions(string seKey, float volume = 1f, float seconds = 0f, float fadeOut = 0f)
+        /// <summary>鳴らし始めのフェードインの長さ (秒)。0 はフェードインなし</summary>
+        public float FadeIn { get; }
+
+        public SePlayOptions(string seKey, float volume = 1f, float seconds = 0f, float fadeOut = 0f, float fadeIn = 0f)
         {
             SeKey = seKey;
             Volume = volume;
             Seconds = seconds;
             FadeOut = fadeOut;
+            FadeIn = fadeIn;
         }
 
         public bool Equals(SePlayOptions other) =>
-            SeKey == other.SeKey && Volume == other.Volume && Seconds == other.Seconds && FadeOut == other.FadeOut;
+            SeKey == other.SeKey && Volume == other.Volume && Seconds == other.Seconds && FadeOut == other.FadeOut && FadeIn == other.FadeIn;
 
         public override bool Equals(object? obj) => obj is SePlayOptions other && Equals(other);
 
-        public override int GetHashCode() => System.HashCode.Combine(SeKey, Volume, Seconds, FadeOut);
+        public override int GetHashCode() => System.HashCode.Combine(SeKey, Volume, Seconds, FadeOut, FadeIn);
     }
 
     // se/bgm

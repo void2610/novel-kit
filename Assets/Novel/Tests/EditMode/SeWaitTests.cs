@@ -132,6 +132,28 @@ namespace Novel.Tests
         }
 
         [Test]
+        public void フェードインの指定が音の実装に渡る()
+        {
+            var audio = new OptionsAudioChannel();
+
+            MakeHandler(audio).On(new SeCommand { SeKey = "park", Volume = 0.25f, Seconds = 4f, FadeIn = 1f, FadeOut = 1f }, CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(audio.Played, Is.EqualTo(new[] { new SePlayOptions("park", volume: 0.25f, seconds: 4f, fadeOut: 1f, fadeIn: 1f) }));
+            Assert.That(audio.PlayedPlain, Is.Empty);
+        }
+
+        [Test]
+        public void フェードインだけの指定でも指定付きの口で鳴る()
+        {
+            var audio = new OptionsAudioChannel();
+
+            MakeHandler(audio).On(new SeCommand { SeKey = "park", Volume = 1f, FadeIn = 0.5f }, CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(audio.Played, Is.EqualTo(new[] { new SePlayOptions("park", fadeIn: 0.5f) }));
+            Assert.That(audio.PlayedPlain, Is.Empty);
+        }
+
+        [Test]
         public void 鳴らし方の指定のないseは従来の口で鳴る()
         {
             var audio = new OptionsAudioChannel();

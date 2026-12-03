@@ -210,8 +210,8 @@ namespace Novel.Runtime
             if (_audio == null) return;
             // 音量倍率の未指定 (0 以下) は既定の 1 倍。鳴らし方の指定が無ければ従来の口で鳴らす (wait: はこちらだけで効く)
             var volume = cmd.Volume > 0f ? cmd.Volume : 1f;
-            if (volume == 1f && cmd.Seconds <= 0f && cmd.FadeOut <= 0f) await _audio.PlaySeAsync(cmd.SeKey, cmd.Wait, ct);
-            else await _audio.PlaySeAsync(new SePlayOptions(cmd.SeKey, volume, cmd.Seconds, cmd.FadeOut), ct);
+            if (volume == 1f && cmd.Seconds <= 0f && cmd.FadeOut <= 0f && cmd.FadeIn <= 0f) await _audio.PlaySeAsync(cmd.SeKey, cmd.Wait, ct);
+            else await _audio.PlaySeAsync(new SePlayOptions(cmd.SeKey, volume, cmd.Seconds, cmd.FadeOut, cmd.FadeIn), ct);
         }
 
         public async UniTask On(SeLoopCommand cmd, CancellationToken ct)

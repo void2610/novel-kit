@@ -99,6 +99,9 @@ namespace Novel.Commands
 
         // Seconds の後に続くフェードアウトの長さ (秒)。0 はフェードアウトなし (Seconds が全長より短ければその場で止める)
         public float FadeOut { get; init; }
+
+        // 鳴らし始めのフェードインの長さ (秒)。0 はフェードインなし。Seconds の頭に含む
+        public float FadeIn { get; init; }
     }
 
     // 効果音の繰り返し再生（interval 秒間隔で count 回。blocking 性は sink の実装が決める）

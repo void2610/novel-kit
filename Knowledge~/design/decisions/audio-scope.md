@@ -51,9 +51,10 @@ def alice(text, voice: nil) ; voice(voice) if voice ; say(:alice, text) ; end
 
 - `SayCommand` は最小（`SpeakerId` / `DisplayAs?` / `Text`）。voice フィールドなし。
 - `se` / `bgm` コマンドの引数（音量 / フェード / ループ / pitch / 停止）詳細は実装時に詰める。
-- `se` の引数は次の形で確定した（2026-12-03 実装）: `se(se_key, wait: false, volume: 1.0, seconds: 0.0, fade_out: 0.0)`。
+- `se` の引数は次の形で確定した（2026-12-03 実装）: `se(se_key, wait: false, volume: 1.0, seconds: 0.0, fade_in: 0.0, fade_out: 0.0)`。
   `volume` は実装側の登録音量への倍率、`seconds` はフェードアウトを除いて鳴らす長さ（0 は全長）、
   `fade_out` はその後に続くフェードアウトの長さ（`seconds` が無い場合は、フェードはクリップの終わりに合わせて掛かる）。
+  `fade_in` は鳴らし始めのフェードインの長さで、`seconds` の頭に含む。
   `volume` / `seconds` / `fade_out` を指定した `se` は鳴らし始めたら待たずに完了し、長さで切る・フェードは再生側が後ろで掛ける。
   SE の長さは素材で決まっているので、待ちはシナリオ側がその秒数を見て `wait` で書く（鳴り終わりを見て待つ指定は足さない）。
   受け口は `IAudioChannel.PlaySeAsync(SePlayOptions, ct)` で、既定実装は従来の `PlaySeAsync(seKey, ct)` へ落とすため、
