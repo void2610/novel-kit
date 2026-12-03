@@ -31,7 +31,12 @@ namespace Novel.Tests
         private sealed class OptionsAudioChannel : IAudioChannel
         {
             public readonly List<SePlayOptions> Played = new();
-            public UniTask PlaySeAsync(string seKey, CancellationToken ct) => UniTask.CompletedTask;
+            public readonly List<string> PlayedPlain = new();
+            public UniTask PlaySeAsync(string seKey, CancellationToken ct)
+            {
+                PlayedPlain.Add(seKey);
+                return UniTask.CompletedTask;
+            }
             public UniTask PlaySeAsync(SePlayOptions options, CancellationToken ct)
             {
                 Played.Add(options);
@@ -41,7 +46,6 @@ namespace Novel.Tests
             public void PlayBgm(string bgmKey) { }
             public void StopBgm() { }
             public IEnumerable<AudioKeyInfo> EnumerateKeys() => System.Array.Empty<AudioKeyInfo>();
-            public float GetSeLength(string seKey) => 2.5f;
         }
 
         // 待つ指定の無い既存実装 (PlaySeAsync(key, ct) だけを持つ) も、そのまま鳴らせる
@@ -120,42 +124,32 @@ namespace Novel.Tests
         public void 音量と長さとフェードアウトの指定が音の実装に渡る()
         {
             var audio = new OptionsAudioChannel();
-            var handler = MakeHandler(audio);
 
-            handler.On(new SeCommand { SeKey = "cook", Wait = true, Volume = 2f, Seconds = 4f, FadeOut = 1f }, CancellationToken.None).GetAwaiter().GetResult();
+            MakeHandler(audio).On(new SeCommand { SeKey = "cook", Volume = 2f, Seconds = 4f, FadeOut = 1f }, CancellationToken.None).GetAwaiter().GetResult();
 
-            Assert.That(audio.Played, Is.EqualTo(new[]
-            {
-                new SePlayOptions("cook", waitUntilEnd: true, volume: 2f, seconds: 4f, fadeOut: 1f),
-            }));
-            Assert.That(audio.GetSeLength("cook"), Is.EqualTo(2.5f));
+            Assert.That(audio.Played, Is.EqualTo(new[] { new SePlayOptions("cook", volume: 2f, seconds: 4f, fadeOut: 1f) }));
+            Assert.That(audio.PlayedPlain, Is.Empty);
         }
 
         [Test]
-        public void 指定のないseは従来どおりに渡る()
+        public void 鳴らし方の指定のないseは従来の口で鳴る()
         {
             var audio = new OptionsAudioChannel();
 
-            MakeHandler(audio).On(new SeCommand { SeKey = "bell" }, CancellationToken.None).GetAwaiter().GetResult();
+            MakeHandler(audio).On(new SeCommand { SeKey = "bell", Volume = 1f }, CancellationToken.None).GetAwaiter().GetResult();
 
-            // 音量倍率の未指定は既定の 1 倍に直して渡す。それ以外は 0 / false のまま
-            Assert.That(audio.Played, Is.EqualTo(new[]
-            {
-                new SePlayOptions("bell", waitUntilEnd: false, volume: 1f, seconds: 0f, fadeOut: 0f),
-            }));
+            Assert.That(audio.Played, Is.Empty);
+            Assert.That(audio.PlayedPlain, Is.EqualTo(new[] { "bell" }));
         }
 
         [Test]
         public void 追加の指定を持たない実装では追加の指定は落ちて従来どおり鳴る()
         {
             var audio = new RecordingAudioChannel();
-            var handler = MakeHandler(audio);
 
-            handler.On(new SeCommand { SeKey = "cook", Wait = true, Volume = 2f, Seconds = 4f, FadeOut = 1f }, CancellationToken.None).GetAwaiter().GetResult();
+            MakeHandler(audio).On(new SeCommand { SeKey = "cook", Volume = 2f, Seconds = 4f, FadeOut = 1f }, CancellationToken.None).GetAwaiter().GetResult();
 
-            Assert.That(audio.Played, Is.EqualTo(new[] { ("cook", true) }));
-            // クリップ長を返せない実装は既定の 0 (不明)
-            Assert.That(((IAudioChannel)audio).GetSeLength("cook"), Is.EqualTo(0f));
+            Assert.That(audio.Played, Is.EqualTo(new[] { ("cook", false) }));
         }
     }
 }
