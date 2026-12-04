@@ -6,6 +6,10 @@
 ## [Unreleased]
 
 ### Added
+- スキップ中は演出を待たずに終わった状態にする口 `INovelSkipSource` (game が後勝ち登録) と `NovelPlaybackProgress.IsSkipping` を追加。
+  スキップ中は `wait` を待たず (待っている途中でスキップに入ったら切り上げる)、`se` / `se_loop` を鳴らさない。
+  `cinematic` と標準 `world_effect` は待つ段を落とし、残る演出の開始と停止だけを待たずに流す (`CinematicSkip.RunSkipped`)。
+  表示ファセット (立ち絵・背景等) のフェードは game の実装が `IsSkipping` を見て尺 0 にする
 - `se` に `fade_in:` (鳴らし始めのフェードインの長さ。`seconds:` の頭に含む) を追加。
   `se "park", volume: 0.25, seconds: 4.0, fade_in: 1.0, fade_out: 1.0` のように書く。`SePlayOptions.FadeIn` で受け取る
 - `se` に音量・長さ・フェードアウトの指定を追加 (audio-scope の「実装時に詰める」の確定形)。
