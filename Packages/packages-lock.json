@@ -375,7 +375,7 @@
         "com.unity.ugui": "2.0.0",
         "com.unity.render-pipelines.universal": "17.0.0"
       },
-      "hash": "1b20d449ed7af2aac69201045c4516b0cb4f1637"
+      "hash": "233cf3a5581eb002b0b5e0c3b4345d2ab9d617dd"
     },
     "io.github.hatayama.uloopmcp": {
       "version": "https://github.com/hatayama/unity-cli-loop.git?path=/Packages/src",
