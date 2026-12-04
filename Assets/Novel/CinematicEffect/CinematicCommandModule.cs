@@ -70,6 +70,11 @@ namespace Novel.Cinematic
                 _fastForwardCancelRegistration = ct.Register(_heldDuringFastForward.Clear);
                 return;
             }
+            if (_progress.IsSkipping)
+            {
+                _director.RunSkipped(asset.Build(), ct);
+                return;
+            }
             await _director.RunAsync(asset.Build(), ct);
         }
     }
