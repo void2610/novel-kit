@@ -78,6 +78,24 @@ namespace Novel.Tests
         }
 
         [Test]
+        public void スキップ中は一度きりの演出と間を落とし残す演出の開始と停止だけを流す()
+        {
+            var sequence = CinematicSequence.Create()
+                .PlayAndAwait<CameraShakeEffect>()
+                .Play<ScreenFadeEffect>()
+                .Delay(2f)
+                .Stop<LetterboxEffect>();
+
+            var held = StepsOf(sequence.WithoutWaits());
+
+            Assert.That(held.Select(s => (s.Kind, s.Type)), Is.EqualTo(new[]
+            {
+                (CinematicSequence.StepKind.Play, typeof(ScreenFadeEffect)),
+                (CinematicSequence.StepKind.Stop, typeof(LetterboxEffect)),
+            }));
+        }
+
+        [Test]
         public void fade系は色名とhexを受け取り不明な色は黒に倒す()
         {
             static Color ColorOf(string key, string color)

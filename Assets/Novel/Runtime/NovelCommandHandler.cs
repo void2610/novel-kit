@@ -206,7 +206,8 @@ namespace Novel.Runtime
 
         public async UniTask On(SeCommand cmd, CancellationToken ct)
         {
-            if (_progress.IsFastForwarding) return; // 早送り中の効果音は復帰後に意味を持たないため鳴らさない
+            // 早送り中の効果音は復帰後に意味を持たず、スキップ中は飛ばした行の音を立て続けに鳴らさない
+            if (_progress.IsFastForwarding || _progress.IsSkipping) return;
             if (_audio == null) return;
             // 音量倍率の未指定 (0 以下) は既定の 1 倍。鳴らし方の指定が無ければ従来の口で鳴らす (wait: はこちらだけで効く)
             var volume = cmd.Volume > 0f ? cmd.Volume : 1f;
@@ -216,7 +217,7 @@ namespace Novel.Runtime
 
         public async UniTask On(SeLoopCommand cmd, CancellationToken ct)
         {
-            if (_progress.IsFastForwarding) return;
+            if (_progress.IsFastForwarding || _progress.IsSkipping) return;
             if (_audio != null) await _audio.PlaySeLoopAsync(cmd.SeKey, cmd.Interval, cmd.Count, ct);
         }
 
@@ -230,12 +231,19 @@ namespace Novel.Runtime
 
         public async UniTask On(WaitCommand cmd, CancellationToken ct)
         {
-            if (_progress.IsFastForwarding) return; // 早送りは実時間を消費しない
-            await UniTask.Delay(TimeSpan.FromSeconds(cmd.Seconds), cancellationToken: ct);
+            // 早送りは実時間を消費しない。スキップ中も待たず、待っている途中でスキップに入ったらそこで切り上げる
+            if (_progress.IsFastForwarding || _progress.IsSkipping) return;
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            await UniTask.WhenAny(
+                UniTask.Delay(TimeSpan.FromSeconds(cmd.Seconds), cancellationToken: stop.Token).SuppressCancellationThrow(),
+                UniTask.WaitUntil(() => _progress.IsSkipping, cancellationToken: stop.Token).SuppressCancellationThrow());
+            stop.Cancel();
+            ct.ThrowIfCancellationRequested();
         }
 
         // 世界エフェクト（カメラ/画面/gameplay への脱出）。常に await し、blocking/non-blocking は sink が返すタスクで決まる
-        // （非ブロッキング=即完了タスク / ブロッキング=完了時解決タスク。effect-await ADR）。未供給なら no-op
+        // （非ブロッキング=即完了タスク / ブロッキング=完了時解決タスク。effect-await ADR）。未供給なら no-op。
+        // スキップ中に待たず終わった状態にするのは sink の責務 (残る演出かどうかは sink しか知らない)
         public async UniTask On(WorldEffectCommand cmd, CancellationToken ct)
         {
             if (_progress.IsFastForwarding) return; // 演出 (shake/flash 等) は瞬間表現なので早送りでは再現しない

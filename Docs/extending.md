@@ -53,6 +53,7 @@ Resources ローダと dev 警告付きファセットを重ねる。ゲーム�
 | `INovelErrorHandler` | `DebugNovelErrorHandler` (LogError) | 黙らせるなら `NullErrorHandler`。`OnRuntimeIssue` は default 実装付き (実装すれば独自オーバーレイに出せる) |
 | `IBacklog` | `RingBufferBacklog(200)` | 容量を変えるならファクトリ登録 |
 | `INovelPlaybackSettings` | `DefaultNovelPlaybackSettings` | 文字/秒・auto の行末待ち・未読スキップ可否 |
+| `INovelSkipSource` | `NullNovelSkipSource` | プレイヤーがスキップ中か (スキップの状態を持つ game の View が供給する)。`NovelPlaybackProgress.IsSkipping` から読む |
 
 ### 列挙の契約 (Project Reference / Validate Scenarios の情報源)
 
@@ -92,7 +93,7 @@ builder.RegisterNovelCommand<MyCommands>();   // runner が IEnumerable<INovelCo
 
 | 型 | 用途 |
 |---|---|
-| `NovelPlaybackProgress` | `IsFastForwarding` (セーブ復帰の早送り中か)・`ScenarioKey` (再生中のシナリオ)・`SayNumber` / `LastSayText`。**演出系は早送り中は再現しない**のが組込の流儀 (world_effect / cinematic と同じ) |
+| `NovelPlaybackProgress` | `IsFastForwarding` (セーブ復帰の早送り中か)・`ScenarioKey` (再生中のシナリオ)・`SayNumber` / `LastSayText`。**演出系は早送り中は再現しない**のが組込の流儀 (world_effect / cinematic と同じ)。`IsSkipping` (プレイヤーがスキップ中か) の間は演出を待たせず終わった状態にする: 一度きりの演出と待ちは飛ばし、残る演出は待たずに掛ける (cinematic と標準 world_effect は `CinematicSkip.RunSkipped`、game の表示ファセットは尺 0 で出す) |
 | `INovelErrorHandler` | 例外にならない不具合の通知先。`NovelDiagnostics.Report(handler, issue)` を通すと dev ログとハンドラ通知が揃う |
 | 表示ファセット・ローダ | 既定登録済みなので普通に注入できる |
 
