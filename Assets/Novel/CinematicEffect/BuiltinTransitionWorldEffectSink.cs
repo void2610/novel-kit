@@ -54,16 +54,17 @@ namespace Novel.Cinematic
             await _director.RunAsync(sequence, ct);
         }
 
-        /// <summary>標準 5 種を組む。該当しないキーは null。fade 系の色は <see cref="WorldEffect.Color"/> (既定は黒)。</summary>
-        public static CinematicSequence? TryBuild(WorldEffect we)
+        /// <summary>標準 5 種を組む。該当しないキーは null。fade 系の色は <see cref="WorldEffect.Color"/> (既定は黒)。尺の既定は <paramref name="settings"/> で game ごとに変えられる</summary>
+        public static CinematicSequence? TryBuild(WorldEffect we, BuiltinWorldEffectSettings? settings = null)
         {
+            settings ??= BuiltinWorldEffectSettings.Default;
             var color = ParseColor(we.Color);
             switch (we.Key)
             {
                 case "shake":
                 {
                     var intensity = Mathf.Max(0f, we.Arg(0, 1f));
-                    var config = new CameraShakeConfig(0.3f * intensity, 0.5f + 0.1f * Mathf.Max(0f, intensity - 1f), false);
+                    var config = new CameraShakeConfig(0.3f * intensity, settings.ShakeDuration + 0.1f * Mathf.Max(0f, intensity - 1f), false);
                     return CinematicSequence.Create().PlayAndAwait<CameraShakeEffect>(config);
                 }
                 case "flash":

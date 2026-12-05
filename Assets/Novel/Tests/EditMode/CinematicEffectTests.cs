@@ -67,6 +67,17 @@ namespace Novel.Tests
         }
 
         [Test]
+        public void shakeの揺れの秒数はgameの設定で変えられる()
+        {
+            static float DurationOf(float intensity, BuiltinWorldEffectSettings? settings)
+                => ((CameraShakeConfig)StepsOf(BuiltinTransitionWorldEffectSink.TryBuild(new WorldEffect("shake", new[] { intensity }), settings)!)[0].Config!).Duration;
+
+            Assert.That(DurationOf(1f, null), Is.EqualTo(0.5f).Within(1e-5f), "設定が無ければ従来の秒数");
+            Assert.That(DurationOf(1f, new BuiltinWorldEffectSettings(ShakeDuration: 0.3f)), Is.EqualTo(0.3f).Within(1e-5f));
+            Assert.That(DurationOf(3f, new BuiltinWorldEffectSettings(ShakeDuration: 0.3f)), Is.EqualTo(0.5f).Within(1e-5f), "強さ 1 を超えた分は従来どおり 0.1 秒ずつ延びる");
+        }
+
+        [Test]
         public void fade系は色名とhexを受け取り不明な色は黒に倒す()
         {
             static Color ColorOf(string key, string color)

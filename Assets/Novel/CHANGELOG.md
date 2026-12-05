@@ -6,6 +6,8 @@
 ## [Unreleased]
 
 ### Added
+- `BuiltinTransitionWorldEffectSink.TryBuild` に尺の既定 (`BuiltinWorldEffectSettings`) を渡せるようにした。
+  いまは `shake` の揺れの秒数 (`ShakeDuration`、既定 0.5 秒) だけを持つ。演出の手触りは game ごとに違うため、自前 sink から委譲するときに差し替える
 - `se` に `fade_in:` (鳴らし始めのフェードインの長さ。`seconds:` の頭に含む) を追加。
   `se "park", volume: 0.25, seconds: 4.0, fade_in: 1.0, fade_out: 1.0` のように書く。`SePlayOptions.FadeIn` で受け取る
 - `se` に音量・長さ・フェードアウトの指定を追加 (audio-scope の「実装時に詰める」の確定形)。
