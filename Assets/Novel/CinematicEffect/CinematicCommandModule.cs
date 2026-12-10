@@ -49,12 +49,7 @@ namespace Novel.Cinematic
                     $"Resources/{ResourcesCinematicSequenceLoader.Root}{assetKey}.asset を置いてください (使えるキーは Novel > Project Reference で確認できます)。");
                 return;
             }
-            if (_progress.IsSkipping)
-            {
-                _director.RunSkipped(asset.Build(), ct);
-                return;
-            }
-            await _director.RunAsync(asset.Build(), ct);
+            await _director.RunAsync(asset.Build(), _progress, ct);
         }
     }
 }

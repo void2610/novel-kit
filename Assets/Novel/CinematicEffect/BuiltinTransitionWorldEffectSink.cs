@@ -51,12 +51,7 @@ namespace Novel.Cinematic
                     "world_effect の標準キーは shake / flash / fade_out / fade_in / blackout です。アセット化した演出は cinematic :key で呼びます。");
                 return;
             }
-            if (_progress.IsSkipping)
-            {
-                _director.RunSkipped(sequence, ct);
-                return;
-            }
-            await _director.RunAsync(sequence, ct);
+            await _director.RunAsync(sequence, _progress, ct);
         }
 
         /// <summary>標準 5 種を組む。該当しないキーは null。fade 系の色は <see cref="WorldEffect.Color"/> (既定は黒)。尺の既定は <paramref name="settings"/> で game ごとに変えられる</summary>

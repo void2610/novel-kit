@@ -46,7 +46,7 @@ key → `CinematicSequenceAsset` の対応表 SO (`CrWorldEffectLibrary`)、そ�
   検証しない。Director (Awake で全エフェクトを構築する MonoBehaviour) はシーンにあればそれを使い、無ければ生成する。
 - `NovelPlaybackProgress` を DI 登録し、モジュールが飛ばし中かと再生中キーを読めるようにした。
   飛ばし中 (スキップと、目標の say で止まるスキップとして扱う早送り) は、一度きりの演出と待ちを落とし、
-  残る演出の開始と停止だけを待たずに流す (`CinematicSkip.RunSkipped`)。早送りで結果を積んで到着時に流し直す形は、
+  残る演出の開始と停止だけを待たずに流す (`CinematicSkip.RunAsync` に進行状態を渡すと選ばれる)。早送りで結果を積んで到着時に流し直す形は、
   スキップと処理が二重になるうえ、捨てていた `world_effect` の暗転が復帰地点で消えていたため採らない。
   途中を見せないのは game が画面を覆って行う。
 
