@@ -368,14 +368,14 @@
       "url": "https://packages.unity.com"
     },
     "com.void2610.cinematic-effect": {
-      "version": "https://github.com/void2610/cinematic-effect.git?path=Assets/CinematicEffect#24dd1397d25647c9def8a176c575741c87beeefe",
+      "version": "https://github.com/void2610/cinematic-effect.git?path=Assets/CinematicEffect#e2e518c7484eb5095d196aef50c275884aab043b",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.ugui": "2.0.0",
         "com.unity.render-pipelines.universal": "17.0.0"
       },
-      "hash": "24dd1397d25647c9def8a176c575741c87beeefe"
+      "hash": "e2e518c7484eb5095d196aef50c275884aab043b"
     },
     "io.github.hatayama.uloopmcp": {
       "version": "https://github.com/hatayama/unity-cli-loop.git?path=/Packages/src",

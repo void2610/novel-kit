@@ -38,6 +38,14 @@ namespace Novel.Tests
             return result;
         }
 
+        private static List<bool> InstantOf(CinematicSequence seq)
+        {
+            var steps = (IEnumerable)typeof(CinematicSequence).GetProperty("Steps", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(seq);
+            var result = new List<bool>();
+            foreach (var step in steps) result.Add((bool)step.GetType().GetProperty("Instant")!.GetValue(step));
+            return result;
+        }
+
         // Validate Scenarios が opt-in 語彙のキーを (Director 無しで) 収集できることを固定する
         [UnityTest]
         public IEnumerator Validateの拡張がcinematicのキーを収集する() => UniTask.ToCoroutine(async () =>
@@ -93,6 +101,18 @@ namespace Novel.Tests
                 (CinematicSequence.StepKind.Play, typeof(ScreenFadeEffect)),
                 (CinematicSequence.StepKind.Stop, typeof(LetterboxEffect)),
             }));
+
+            Assert.That(InstantOf(sequence.WithoutWaits()), Is.All.True, "残す段も掛かり始めと解けを待たない");
+        }
+
+        [Test]
+        public void 時間を持つ設定は掛かり始めと解けだけを0にできる()
+        {
+            var config = (ScreenFadeConfig)new ScreenFadeConfig().WithoutTransitions();
+
+            Assert.That(config.EnterDuration, Is.Zero);
+            Assert.That(config.ExitDuration, Is.Zero);
+            Assert.That(config.FadeColor, Is.EqualTo(Color.black), "時間以外の設定は保つ");
         }
 
         [Test]
