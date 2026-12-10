@@ -8,7 +8,7 @@
     "jp.hadashikick.vcontainer": "https://github.com/hadashiA/VContainer.git?path=VContainer/Assets/VContainer",
     "jp.hadashikick.vitalrouter.unity": "https://github.com/hadashiA/VitalRouter.git?path=src/VitalRouter.Unity/Assets/VitalRouter",
     "jp.hadashikick.mrubycs-compiler": "https://github.com/hadashiA/ChibiRuby.git?path=src/MRubyCS.Unity/Assets/MRubyCS.Compiler.Unity#0.19.2",
-    "com.void2610.cinematic-effect": "https://github.com/void2610/cinematic-effect.git?path=Assets/CinematicEffect#e2e518c7484eb5095d196aef50c275884aab043b",
+    "com.void2610.cinematic-effect": "https://github.com/void2610/cinematic-effect.git?path=Assets/CinematicEffect#6c9c805e230d90766c735992492f244074ff25bf",
     "com.unity.2d.animation": "13.0.4",
     "com.unity.2d.aseprite": "3.0.1",
     "com.unity.2d.psdimporter": "12.0.1",
