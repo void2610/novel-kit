@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 
 namespace Novel.Tests
 {
-    // スキップ中は演出 (wait / se) を待たずに次へ進むことを固定する
+    // スキップ中は演出 (wait / se) を待たずに次へ進むことと、早送りもスキップとして扱うことを固定する
     public class SkipEffectsTests
     {
         private sealed class SkipSource : INovelSkipSource
@@ -70,6 +70,17 @@ namespace Novel.Tests
             public IEnumerable<CharacterKeyInfo> EnumerateEntries() => System.Array.Empty<CharacterKeyInfo>();
         }
 
+        private sealed class RecordingWorldEffectSink : IWorldEffectSink
+        {
+            public readonly List<string> Dispatched = new();
+            public UniTask DispatchAsync(IWorldEffect effect, CancellationToken ct)
+            {
+                Dispatched.Add(((WorldEffect)effect).Key);
+                return UniTask.CompletedTask;
+            }
+            public IEnumerable<WorldEffectKeyInfo> EnumerateKeys() => System.Array.Empty<WorldEffectKeyInfo>();
+        }
+
         private static NovelCommandHandler MakeHandler(SkipSource skip, IAudioChannel? audio = null) =>
             new(new StubView(), new StubStateStore(), new IdentityTextResolver(), new StubCatalog(),
                 audio: audio, progress: new NovelPlaybackProgress(skip));
@@ -110,6 +121,31 @@ namespace Novel.Tests
             handler.On(new SeLoopCommand { SeKey = "step", Interval = 1f, Count = 3 }, CancellationToken.None).GetAwaiter().GetResult();
 
             Assert.That(audio.Played, Is.Empty);
+        }
+
+        [Test]
+        public void 早送り中はスキップ中として扱う()
+        {
+            var progress = new NovelPlaybackProgress(new SkipSource());
+            progress.Reset("", fastForwardTarget: 2);
+
+            Assert.That(progress.IsSkipping, Is.True);
+        }
+
+        [Test]
+        public void 早送り中もworld_effectをsinkへ渡す()
+        {
+            // 残る演出 (暗転等) を通過時に流し、着いた行の画面を最後まで再生したときと揃えるため
+            var sink = new RecordingWorldEffectSink();
+            var progress = new NovelPlaybackProgress(new SkipSource());
+            progress.Reset("", fastForwardTarget: 2);
+            var handler = new NovelCommandHandler(new StubView(), new StubStateStore(), new IdentityTextResolver(), new StubCatalog(),
+                worldEffectSink: sink, progress: progress);
+
+            handler.On(new WorldEffectCommand { EffectKey = "fade_out", Args = System.Array.Empty<float>() }, CancellationToken.None)
+                .GetAwaiter().GetResult();
+
+            Assert.That(sink.Dispatched, Is.EqualTo(new[] { "fade_out" }));
         }
 
         [Test]

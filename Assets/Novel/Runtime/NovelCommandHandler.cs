@@ -69,8 +69,7 @@ namespace Novel.Runtime
 
         public async UniTask On(SayCommand cmd, CancellationToken ct)
         {
-            // 早送り中は表示待ちだけ省く。立ち絵/バックログ/既読は実行し、復帰地点の盤面を再構築する
-            var fastForward = _progress.AdvanceSay(cmd.Text);
+            _progress.AdvanceSay(cmd.Text);
 
             // PortraitKey が同時指定されていればここで切替（display_as で表示名を変えつつ、同一 speaker_id の立ち絵を 1 行で指定する糖衣）。
             // 未指定なら catalog の既定立ち絵へフォールバックし、話者が喋るたびにその人の絵が出る
@@ -104,7 +103,8 @@ namespace Novel.Runtime
             var display = _ruby != null ? _ruby.ApplyTo(resolved) : RubyMarkup.ExpandInlineRuby(resolved);
 
             // Text はタグ付き原文を渡し、View 側 typewriter が NovelTagLexer で逐次 Reveal する
-            if (!fastForward) await _view.ShowMessageAsync(new NovelLine(cmd.SpeakerId, displayName, display, plain, alreadyRead), ct);
+            // 早送りで通過する行も表示する。待たずに返すのは View の責務で、途中を見せないのは game が画面を覆って行う
+            await _view.ShowMessageAsync(new NovelLine(cmd.SpeakerId, displayName, display, plain, alreadyRead, _progress.IsFastForwarding), ct);
 
             _state.MarkRead(textId);
         }
@@ -206,8 +206,8 @@ namespace Novel.Runtime
 
         public async UniTask On(SeCommand cmd, CancellationToken ct)
         {
-            // 早送り中の効果音は復帰後に意味を持たず、スキップ中は飛ばした行の音を立て続けに鳴らさない
-            if (_progress.IsFastForwarding || _progress.IsSkipping) return;
+            // 飛ばした行の音を立て続けに鳴らさない
+            if (_progress.IsSkipping) return;
             if (_audio == null) return;
             // 音量倍率の未指定 (0 以下) は既定の 1 倍。鳴らし方の指定が無ければ従来の口で鳴らす (wait: はこちらだけで効く)
             var volume = cmd.Volume > 0f ? cmd.Volume : 1f;
@@ -217,7 +217,7 @@ namespace Novel.Runtime
 
         public async UniTask On(SeLoopCommand cmd, CancellationToken ct)
         {
-            if (_progress.IsFastForwarding || _progress.IsSkipping) return;
+            if (_progress.IsSkipping) return;
             if (_audio != null) await _audio.PlaySeLoopAsync(cmd.SeKey, cmd.Interval, cmd.Count, ct);
         }
 
@@ -231,8 +231,8 @@ namespace Novel.Runtime
 
         public async UniTask On(WaitCommand cmd, CancellationToken ct)
         {
-            // 早送りは実時間を消費しない。スキップ中も待たず、待っている途中でスキップに入ったらそこで切り上げる
-            if (_progress.IsFastForwarding || _progress.IsSkipping) return;
+            // 飛ばし中は待たず、待っている途中でスキップに入ったらそこで切り上げる
+            if (_progress.IsSkipping) return;
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
             await UniTask.WhenAny(
                 UniTask.Delay(TimeSpan.FromSeconds(cmd.Seconds), cancellationToken: stop.Token).SuppressCancellationThrow(),
@@ -243,10 +243,9 @@ namespace Novel.Runtime
 
         // 世界エフェクト（カメラ/画面/gameplay への脱出）。常に await し、blocking/non-blocking は sink が返すタスクで決まる
         // （非ブロッキング=即完了タスク / ブロッキング=完了時解決タスク。effect-await ADR）。未供給なら no-op。
-        // スキップ中に待たず終わった状態にするのは sink の責務 (残る演出かどうかは sink しか知らない)
+        // 飛ばし中 (早送りを含む) に待たず終わった状態にするのは sink の責務 (残る演出かどうかは sink しか知らない)
         public async UniTask On(WorldEffectCommand cmd, CancellationToken ct)
         {
-            if (_progress.IsFastForwarding) return; // 演出 (shake/flash 等) は瞬間表現なので早送りでは再現しない
             if (_worldEffectSink == null) return;
             await _worldEffectSink.DispatchAsync(new WorldEffect(cmd.EffectKey, cmd.Args ?? Array.Empty<float>(), cmd.Color ?? ""), ct);
         }

@@ -69,6 +69,13 @@ namespace Novel.View
             int tmpTotal = messageLabel.textInfo.characterCount;
             messageLabel.maxVisibleCharacters = 0;
 
+            // 早送りで通過する行は全文を出すだけで送りを待たない
+            if (line.IsFastForwarding)
+            {
+                messageLabel.maxVisibleCharacters = tmpTotal;
+                return;
+            }
+
             using var animCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var anim = AnimateEffectsAsync(animCts.Token).SuppressCancellationThrow();
             try

@@ -1,5 +1,4 @@
 #nullable enable
-using System;
 
 namespace Novel.Runtime
 {
@@ -16,14 +15,11 @@ namespace Novel.Runtime
         // 訳文や変数展開後だと .rb の記述と一致しないため原文のまま持つ
         public string LastSayText { get; private set; } = "";
 
-        // 早送り中か。say 以外のコマンド（wait / se / world_effect 等）が演出スキップの判定に使う
+        // 早送り中か (セーブ復帰で目標の say へ向かっている間)。選択の復元など、やり直してはいけない操作の判定に使う
         public bool IsFastForwarding => _fastForwardTarget > 0;
 
-        // プレイヤーがスキップ中か。演出を待たずに終わった状態にする判定に使う (早送りと違い、続いている演出は残す)
-        public bool IsSkipping => _skipSource.IsSkipping;
-
-        // 早送りが目標の say に届いた瞬間に発火する。早送り中に飛ばした演出のうち、続いているものを復帰地点で再現する契機
-        public event Action? FastForwardReached;
+        // 飛ばし中か。演出を待たずに終わった状態にする判定に使う。早送りは目標の say で止まるスキップとして扱う
+        public bool IsSkipping => IsFastForwarding || _skipSource.IsSkipping;
 
         // 通常表示へ戻す say 番号。0 = 早送りなし
         private int _fastForwardTarget;
@@ -43,19 +39,12 @@ namespace Novel.Runtime
             _fastForwardTarget = fastForwardTarget;
         }
 
-        // 戻り値: この say を表示スキップすべきか。目標到達の say 自身は通常表示に戻す (プレイヤーが保存した行を再表示するため)
-        internal bool AdvanceSay(string text)
+        // 目標到達の say 自身で早送りを解く (プレイヤーが保存した行は通常どおり表示して送りを待つため)
+        internal void AdvanceSay(string text)
         {
             SayNumber++;
             LastSayText = text;
-            if (_fastForwardTarget <= 0) return false;
-            if (SayNumber >= _fastForwardTarget)
-            {
-                _fastForwardTarget = 0;
-                FastForwardReached?.Invoke();
-                return false;
-            }
-            return true;
+            if (_fastForwardTarget > 0 && SayNumber >= _fastForwardTarget) _fastForwardTarget = 0;
         }
     }
 }

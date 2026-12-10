@@ -93,7 +93,7 @@ builder.RegisterNovelCommand<MyCommands>();   // runner が IEnumerable<INovelCo
 
 | 型 | 用途 |
 |---|---|
-| `NovelPlaybackProgress` | `IsFastForwarding` (セーブ復帰の早送り中か)・`ScenarioKey` (再生中のシナリオ)・`SayNumber` / `LastSayText`。**演出系は早送り中は再現しない**のが組込の流儀 (world_effect / cinematic と同じ)。`IsSkipping` (プレイヤーがスキップ中か) の間は演出を待たせず終わった状態にする: 一度きりの演出と待ちは飛ばし、残る演出は待たずに掛ける (cinematic と標準 world_effect は `CinematicSkip.RunSkipped`、game の表示ファセットは尺 0 で出す) |
+| `NovelPlaybackProgress` | `IsFastForwarding` (セーブ復帰の早送り中か。選択の復元などやり直してはいけない操作の判定に使う)・`ScenarioKey` (再生中のシナリオ)・`SayNumber` / `LastSayText`。`IsSkipping` (プレイヤーのスキップ中か早送り中か。早送りは目標の say で止まるスキップとして扱う) の間は演出を待たせず終わった状態にする: 一度きりの演出と待ちは飛ばし、残る演出は待たずに掛ける (cinematic と標準 world_effect は `CinematicSkip.RunSkipped`、game の表示ファセットは尺 0 で出す) |
 | `INovelErrorHandler` | 例外にならない不具合の通知先。`NovelDiagnostics.Report(handler, issue)` を通すと dev ログとハンドラ通知が揃う |
 | 表示ファセット・ローダ | 既定登録済みなので普通に注入できる |
 

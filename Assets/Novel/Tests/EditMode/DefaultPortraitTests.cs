@@ -131,7 +131,7 @@ namespace Novel.Tests
         [Test]
         public void 表示中ならスプライトのロードも走らない()
         {
-            // 途中復帰の早送りは表示を省いてもこの経路を通るため、 行数分のロードが積み上がらないようにする
+            // 途中復帰の早送りで通過する行もこの経路を通るため、行数分のロードが積み上がらないようにする
             var director = new RecordingPortraitDirector();
             director.Staged.Add("kii");
             var loader = new RecordingSpriteLoader();

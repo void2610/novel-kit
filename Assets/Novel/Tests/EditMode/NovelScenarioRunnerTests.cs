@@ -467,7 +467,7 @@ namespace Novel.Tests
 
         // 途中復帰: 目標 say より前は表示せず、目標の say から通常表示に戻る（セリフ単位ロード）
         [UnityTest]
-        public IEnumerator 途中復帰は目標sayより前を表示せず目標から通常表示する() => UniTask.ToCoroutine(async () =>
+        public IEnumerator 途中復帰は目標sayより前を早送りの行として渡し目標から通常表示する() => UniTask.ToCoroutine(async () =>
         {
             var view = new FakeView();
             var backlog = new RingBufferBacklog();
@@ -483,15 +483,17 @@ namespace Novel.Tests
             var result = await runner.PlayAsync("test_hello", new NovelResumePoint(2), CancellationToken.None);
 
             Assert.AreEqual(NovelResult.Completed, result);
-            Assert.AreEqual(1, view.Lines.Count);                    // 1 行目は早送りで非表示
-            Assert.AreEqual("ナレーション", view.Lines[0].Text);     // 2 行目 (保存地点) から表示再開
+            Assert.AreEqual(2, view.Lines.Count);
+            Assert.IsTrue(view.Lines[0].IsFastForwarding);           // 1 行目は早送りで通過する行
+            Assert.AreEqual("ナレーション", view.Lines[1].Text);     // 2 行目 (保存地点) は通常表示
+            Assert.IsFalse(view.Lines[1].IsFastForwarding);
             Assert.AreEqual(2, backlog.Count);                       // バックログは早送り分も再構築される
             Assert.AreEqual(2, runner.CurrentSayNumber);
         });
 
         // NovelResumePoint.End は全 say を早送りする（マルチセグメントの過去セグメント再構築用）
         [UnityTest]
-        public IEnumerator Endまでの途中復帰は全sayを表示なしで完走する() => UniTask.ToCoroutine(async () =>
+        public IEnumerator Endまでの途中復帰は全sayを早送りの行として完走する() => UniTask.ToCoroutine(async () =>
         {
             var view = new FakeView();
             var runner = NewRunner(view);
@@ -499,7 +501,7 @@ namespace Novel.Tests
             var result = await runner.PlayAsync("test_hello", NovelResumePoint.End, CancellationToken.None);
 
             Assert.AreEqual(NovelResult.Completed, result);
-            CollectionAssert.IsEmpty(view.Lines);
+            Assert.That(view.Lines, Has.All.Matches<NovelLine>(line => line.IsFastForwarding));
             Assert.AreEqual(2, runner.CurrentSayNumber);
         });
 

@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+### Changed
+- セーブ復帰の早送りを「目標の say で止まるスキップ」として扱う。早送り中は `NovelPlaybackProgress.IsSkipping` も true になり、
+  `cinematic` と `world_effect` はスキップと同じく通過する時点で待たずに流す (早送り中に積んで到着時に流し直す処理と、
+  `world_effect` を早送りで捨てる分岐は無くした。後者は残る暗転が復帰地点で消えていた)。
+  早送りで通過する `say` も View へ渡し、`NovelLine.IsFastForwarding` で印を付ける。View は表示して送りを待たずに返し、
+  途中を見せないのは game が画面を覆って行う。`NovelPlaybackProgress.FastForwardReached` は削除
+
 ### Added
 - `BuiltinTransitionWorldEffectSink.TryBuild` に尺の既定 (`BuiltinWorldEffectSettings`) を渡せるようにした。
   いまは `shake` の揺れの秒数 (`ShakeDuration`、既定 0.5 秒) だけを持つ。演出の手触りは game ごとに違うため、自前 sink から委譲するときに差し替える

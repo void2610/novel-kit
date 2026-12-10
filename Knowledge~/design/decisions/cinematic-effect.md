@@ -3,7 +3,7 @@ type: Decision
 title: CinematicEffect 連携 — アセットを置くことが登録・対応表は持たない
 description: cinematic-effect パッケージの CinematicSequenceAsset を、Resources/Novel/Effects/<key>.asset の配置規約だけでシナリオから呼べるようにする (opt-in アセンブリ)。DSL は world_effect と別の cinematic / cinematic_stop。停止は <key>_exit.asset (プロジェクトが置く。ライブラリは推測しない)。標準 5 種は内蔵 sink。エディタの一覧・検証は規約フォルダを直接走査する。
 tags: [decision, cinematic, effect, editor, opt-in, writer]
-timestamp: 2026-08-30T16:00:00Z
+timestamp: 2026-12-10T12:00:00Z
 status: 確定
 ---
 
@@ -44,8 +44,11 @@ key → `CinematicSequenceAsset` の対応表 SO (`CrWorldEffectLibrary`)、そ�
   ハンドラを直接持つ素直な形にし、テストは「テストが要るロジック」だけに絞る: 標準 5 種の組み立てと
   Validate 連携 (実際に欠陥を捕まえた)。「アセットを引いて RunAsync」は配管なので Director を立ててまで
   検証しない。Director (Awake で全エフェクトを構築する MonoBehaviour) はシーンにあればそれを使い、無ければ生成する。
-- `NovelPlaybackProgress` を DI 登録し、モジュールが早送り状態と再生中キーを読めるようにした
-  (`cinematic` は world_effect と同じく早送りでは再現しない)。
+- `NovelPlaybackProgress` を DI 登録し、モジュールが飛ばし中かと再生中キーを読めるようにした。
+  飛ばし中 (スキップと、目標の say で止まるスキップとして扱う早送り) は、一度きりの演出と待ちを落とし、
+  残る演出の開始と停止だけを待たずに流す (`CinematicSkip.RunSkipped`)。早送りで結果を積んで到着時に流し直す形は、
+  スキップと処理が二重になるうえ、捨てていた `world_effect` の暗転が復帰地点で消えていたため採らない。
+  途中を見せないのは game が画面を覆って行う。
 
 # 検討した代替案
 

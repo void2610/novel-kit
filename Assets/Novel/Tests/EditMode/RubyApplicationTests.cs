@@ -162,9 +162,9 @@ namespace Novel.Tests
             handler.On(Say("庭に出る"), CancellationToken.None).GetAwaiter().GetResult();
             handler.On(Say("庭に戻る"), CancellationToken.None).GetAwaiter().GetResult();
 
-            // 1 行目 (早送りで非表示) が初出を消費済みのため、2 行目 (通常表示) にはルビが付かない
-            Assert.That(view.Lines, Has.Count.EqualTo(1));
-            Assert.That(view.Lines[0].Text, Does.Not.Contain("にわ"));
+            // 1 行目 (早送りで通過) が初出を消費済みのため、2 行目 (通常表示) にはルビが付かない
+            Assert.That(view.Lines, Has.Count.EqualTo(2));
+            Assert.That(view.Lines[1].Text, Does.Not.Contain("にわ"));
         }
 
         [Test]

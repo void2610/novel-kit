@@ -17,14 +17,18 @@ namespace Novel.Runtime
         // ルビ適用前に算出したものを runtime が渡す
         public string PlainText => _plainText ?? "";
         public bool IsAlreadyRead { get; }
+        // セーブ復帰の早送りで通過する行。View は表示して送りを待たずに返す (途中は game が画面を覆って見せない)
+        public bool IsFastForwarding { get; }
 
-        public NovelLine(string? speakerId, string? displayName, string text, string plainText, bool isAlreadyRead)
+        public NovelLine(string? speakerId, string? displayName, string text, string plainText, bool isAlreadyRead,
+            bool isFastForwarding = false)
         {
             SpeakerId = speakerId;
             DisplayName = displayName;
             _text = text;
             _plainText = plainText;
             IsAlreadyRead = isAlreadyRead;
+            IsFastForwarding = isFastForwarding;
         }
     }
 }
