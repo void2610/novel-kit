@@ -330,6 +330,10 @@ async UniTask INovelView.ShowMessageAsync(NovelLine line, CancellationToken ct)
 ```
 
 送り入力・auto/skip は `_engine.RequestAdvance()` / `_engine.Auto` / `_engine.Skip` に流します。
+文字送り中の効果音を止める場合は `RevealOnlyAsync` と `WaitForAdvanceAsync` に分け、間で効果音を止めます。
+`WillSkip(line.IsAlreadyRead)` が真なら、効果音や送り待ちの印も省けます。既読のみのスキップは未読行で解除されます。
+メニューを開いたら `_engine.AutoPaused = true`、閉じたら `false` にすると、オートの設定を保って待ち時間を数え直します。
+
 進行は `IFrameClock`（`DeltaTime` と次フレーム待ち）で抽象化されているため、fake clock を渡せば
 進行ロジックをヘッドレスにテストできます（`TextRevealEngineTests` 参照）。
 

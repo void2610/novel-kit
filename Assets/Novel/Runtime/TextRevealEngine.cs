@@ -22,6 +22,12 @@ namespace Novel.Runtime
 
         public bool Auto { get => _auto; set { _auto = value; if (value) _skip = false; } }
         public bool Skip { get => _skip; set { _skip = value; if (value) _auto = false; } }
+        // メニューなどで自動送りだけを止める。閉じたら行末の待ちを最初から数える。
+        public bool AutoPaused { get; set; }
+
+        // 自前 View も同じ判定で打鍵音や送り待ちの表示を省ける。
+        public bool WillSkip(bool alreadyRead) => _skip && (alreadyRead || _settings.SkipUnread);
+
         public void RequestAdvance() => _advance = true;
 
         // Build で算出する行内データ（可視文字 index 単位。TMP/UI 非依存）
@@ -100,7 +106,10 @@ namespace Novel.Runtime
         // 送り待ちを含めず全文表示までで返す。打鍵音のように打ち終わりで止める演出は WaitForAdvanceAsync との境目に挟む
         public async UniTask RevealOnlyAsync(bool alreadyRead, Action<int> onVisible, CancellationToken ct)
         {
-            bool skipThisLine = _skip && (_settings.SkipUnread || alreadyRead);
+            ct.ThrowIfCancellationRequested();
+            bool skipThisLine = WillSkip(alreadyRead);
+            // 未読で止まった後の演出も通常再生に戻す。行内の <w> や <p> も飛ばさない。
+            if (!skipThisLine) _skip = false;
             int lastNotified = -1;   // 可視文字数が変化したフレームだけ通知する（無変化フレームの View 更新を避ける）
 
             if (!skipThisLine)
@@ -167,22 +176,24 @@ namespace Novel.Runtime
             }
 
             if (_total != lastNotified) onVisible(_total);
+            // 連続スキップ中も描画と解除入力の機会を 1 行ごとに確保する。
+            if (skipThisLine) await _clock.NextFrameAsync(ct);
         }
 
         // 行末の送り待ち。入口で送り要求をクリアするため RevealOnlyAsync との境目に来た入力は持ち越さない (待機中の auto/skip 切り替えには毎フレーム反応する)
         public async UniTask WaitForAdvanceAsync(bool alreadyRead, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
             _advance = false;
             float elapsed = 0f;
-            bool wasAuto = _auto;
-            while (true)
+            while (!_advance && !WillSkip(alreadyRead))
             {
-                if (_advance) break;
-                if (_skip && (_settings.SkipUnread || alreadyRead)) break;
-                // 待機中に auto を入れた場合、それまでの手動待ちを auto の経過に数えると即進行してしまう
-                if (_auto != wasAuto) { wasAuto = _auto; elapsed = 0f; }
-                if (_auto && elapsed >= _settings.AutoAdvanceDelay) break;
-                elapsed += _clock.DeltaTime;
+                if (_auto && !AutoPaused)
+                {
+                    if (elapsed >= _settings.AutoAdvanceDelay) break;
+                    elapsed += _clock.DeltaTime;
+                }
+                else elapsed = 0f;
                 await _clock.NextFrameAsync(ct);
             }
             _advance = false;
