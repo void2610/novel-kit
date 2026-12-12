@@ -1,3 +1,5 @@
+#nullable enable
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
@@ -16,10 +18,14 @@ namespace Novel.Tests
         {
             public float DeltaTime { get; set; } = 1f;
             public int Frames { get; private set; }
+            public Action<int>? OnFrame { get; set; }
 
             public UniTask NextFrameAsync(CancellationToken ct)
             {
+                ct.ThrowIfCancellationRequested();
+                Assert.Less(Frames, 100, "入力や解除を待ち続けている");
                 Frames++;
+                OnFrame?.Invoke(Frames);
                 return UniTask.CompletedTask;
             }
         }
@@ -28,7 +34,7 @@ namespace Novel.Tests
         {
             public float CharsPerSecond => 1000f;   // dt=1 で一気に表示
             public float AutoAdvanceDelay => 0f;     // 行末で即進行
-            public bool SkipUnread => true;
+            public bool SkipUnread { get; set; } = true;
         }
 
         // 行末の送り待ちがフレームを消費する設定。RevealOnly との境目を観測するために使う
@@ -37,23 +43,6 @@ namespace Novel.Tests
             public float CharsPerSecond => 1000f;
             public float AutoAdvanceDelay => 3f;
             public bool SkipUnread => true;
-        }
-
-        // 待機の途中で auto を入れる状況を、フレーム進行に合わせて決定的に再現する
-        private sealed class AutoAtFrameClock : IFrameClock
-        {
-            public TextRevealEngine Engine = null!;
-            public int ToggleAtFrame;
-            public float DeltaTime => 1f;
-            public int Frames { get; private set; }
-
-            // auto 投入の検証だけが目的なので ct は見ていない (キャンセル経路を検証するなら ct を尊重すること)
-            public UniTask NextFrameAsync(CancellationToken ct)
-            {
-                Frames++;
-                if (Frames == ToggleAtFrame) Engine.Auto = true;
-                return UniTask.CompletedTask;
-            }
         }
 
         [Test]
@@ -89,12 +78,14 @@ namespace Novel.Tests
         [UnityTest]
         public IEnumerator RevealAsync_skip既読行はタイプライタを飛ばす() => UniTask.ToCoroutine(async () =>
         {
-            var engine = new TextRevealEngine(new FastSettings(), new FakeClock()) { Skip = true };
+            var clock = new FakeClock();
+            var engine = new TextRevealEngine(new FastSettings { SkipUnread = false }, clock) { Skip = true };
             var total = engine.Build(NovelTagLexer.Parse("長い<p>テキスト"));   // <p> があっても skip で素通り
 
             var values = new List<int>();
             await engine.RevealAsync(alreadyRead: true, onVisible: values.Add, ct: CancellationToken.None);
 
+            Assert.AreEqual(1, clock.Frames, "連続スキップ中も入力を受け付ける");
             Assert.AreEqual(6, total);                       // 長い(2)+テキスト(4)、<p>は数えない
             Assert.AreEqual(6, values[values.Count - 1]);    // 全文表示で完了
         });
@@ -122,15 +113,60 @@ namespace Novel.Tests
         [UnityTest]
         public IEnumerator WaitForAdvanceAsync_待機中のauto投入は待ち時間を数え直す() => UniTask.ToCoroutine(async () =>
         {
-            var clock = new AutoAtFrameClock { ToggleAtFrame = 10 };
+            var clock = new FakeClock();
             var engine = new TextRevealEngine(new SlowAdvanceSettings(), clock);
-            clock.Engine = engine;
+            clock.OnFrame = frame => { if (frame == 10) engine.Auto = true; };
             engine.Build(NovelTagLexer.Parse("やあ"));
 
             await engine.WaitForAdvanceAsync(alreadyRead: false, ct: CancellationToken.None);
 
             // 投入時点(10)から遅延3を数え直すので13前後。数え直さないと投入直後(10)に抜ける
             Assert.GreaterOrEqual(clock.Frames, 13, "auto 投入前の手動待ちが待ち時間に数えられている");
+        });
+
+        [UnityTest]
+        public IEnumerator 既読のみスキップは未読の行内待機を飛ばさない() => UniTask.ToCoroutine(async () =>
+        {
+            var clock = new FakeClock();
+            var engine = new TextRevealEngine(new FastSettings { SkipUnread = false }, clock) { Skip = true };
+            engine.Build(NovelTagLexer.Parse("<p>未読"));
+            clock.OnFrame = frame => { if (frame == 2) engine.RequestAdvance(); };
+
+            await engine.RevealOnlyAsync(false, _ => { }, CancellationToken.None);
+            Assert.IsFalse(engine.Skip);
+            Assert.GreaterOrEqual(clock.Frames, 2);
+        });
+
+        [UnityTest]
+        public IEnumerator オート再開時は閉じた時点から待ち直す() => UniTask.ToCoroutine(async () =>
+        {
+            var clock = new FakeClock();
+            var engine = new TextRevealEngine(new SlowAdvanceSettings(), clock) { Auto = true };
+            clock.OnFrame = frame =>
+            {
+                if (frame == 2) engine.AutoPaused = true;
+                if (frame == 8) engine.AutoPaused = false;
+            };
+
+            await engine.WaitForAdvanceAsync(false, CancellationToken.None);
+            Assert.AreEqual(11, clock.Frames);
+            Assert.IsTrue(engine.Auto);
+        });
+
+        [UnityTest]
+        public IEnumerator 文字送り中の決定は全文表示だけで次の行に進まない() => UniTask.ToCoroutine(async () =>
+        {
+            var clock = new FakeClock { DeltaTime = 0.001f };
+            var engine = new TextRevealEngine(new FastSettings(), clock);
+            var total = engine.Build(NovelTagLexer.Parse("タイプライター中に決定"));
+            clock.OnFrame = frame => { if (frame == 1 || frame == 4) engine.RequestAdvance(); };
+            var shown = 0;
+            await engine.RevealOnlyAsync(false, n => shown = n, CancellationToken.None);
+            Assert.AreEqual(total, shown);
+            Assert.AreEqual(1, clock.Frames);
+
+            await engine.WaitForAdvanceAsync(false, CancellationToken.None);
+            Assert.AreEqual(4, clock.Frames);
         });
     }
 }

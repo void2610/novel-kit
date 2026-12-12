@@ -2,6 +2,9 @@
 
 更新履歴を新しい順に記録する。日付は `YYYY-MM-DD`。
 
+## 2026-12-13
+* **Update** [行内インラインタグ](/design/decisions/inline-tags.md) に独自 View のオート一時停止と既読のみスキップの扱いを追記した。
+
 ## 2026-12-10
 * **Update**: [CinematicEffect 連携](/design/decisions/cinematic-effect.md) — 早送りを目標の say で止まるスキップとして扱い、演出の飛ばし方をスキップと一本化した。早送りの途中を見せないのは game の責務。
 

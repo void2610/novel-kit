@@ -40,8 +40,8 @@ namespace Novel.View
             // 設定差し替え時はエンジンを作り直す。auto/skip セッション状態は引き継ぐ
             if (_engine != null)
             {
-                var (auto, skip) = (_engine.Auto, _engine.Skip);
-                _engine = new TextRevealEngine(_settings, _clock) { Auto = auto, Skip = skip };
+                var (auto, skip, paused) = (_engine.Auto, _engine.Skip, _engine.AutoPaused);
+                _engine = new TextRevealEngine(_settings, _clock) { Auto = auto, Skip = skip, AutoPaused = paused };
             }
         }
 
@@ -53,6 +53,7 @@ namespace Novel.View
         // game が送り入力（クリック/決定キー）を配線して呼ぶ
         public void Advance() => Engine.RequestAdvance();
         public void ToggleAuto() => Engine.Auto = !Engine.Auto;     // auto/skip は排他（エンジン側で保証）
+        public void SetAutoPaused(bool paused) => Engine.AutoPaused = paused;
         public void SetSkip(bool on) => Engine.Skip = on;
         public void ToggleSkip() => Engine.Skip = !Engine.Skip;
 
